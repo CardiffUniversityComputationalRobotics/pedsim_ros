@@ -3,8 +3,8 @@
 // Copyright (c) 2003 - 2012 by Christian Gloor
 //
 
-#include "ped_waypoint.h"
-#include "ped_agent.h"
+#include "pedsim/ped_waypoint.h"
+#include "pedsim/ped_agent.h"
 
 // initialize static variables
 int Ped::Twaypoint::staticid = 0;
@@ -31,8 +31,7 @@ Ped::Twaypoint::~Twaypoint() {}
 /// \return  Tvector The calculated force
 Ped::Tvector Ped::Twaypoint::getForce(const Ped::Tagent &agent,
                                       Ped::Tvector *desiredDirectionOut,
-                                      bool *reachedOut) const
-{
+                                      bool *reachedOut) const {
   // set default output parameters
   if (reachedOut != NULL)
     *reachedOut = false;
@@ -54,7 +53,6 @@ Ped::Tvector Ped::Twaypoint::getForce(const Ped::Tagent &agent,
 }
 
 Ped::Tvector Ped::Twaypoint::closestPoint(const Ped::Tvector &p,
-                                          bool *withinWaypoint) const
-{
+                                          bool *withinWaypoint) const {
   return position;
 }
