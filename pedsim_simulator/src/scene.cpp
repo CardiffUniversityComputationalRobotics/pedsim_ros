@@ -1,52 +1,52 @@
 /**
-* Copyright 2014 Social Robotics Lab, University of Freiburg
-*
-* Redistribution and use in source and binary forms, with or without
-* modification, are permitted provided that the following conditions are met:
-*
-*    # Redistributions of source code must retain the above copyright
-*       notice, this list of conditions and the following disclaimer.
-*    # Redistributions in binary form must reproduce the above copyright
-*       notice, this list of conditions and the following disclaimer in the
-*       documentation and/or other materials provided with the distribution.
-*    # Neither the name of the University of Freiburg nor the names of its
-*       contributors may be used to endorse or promote products derived from
-*       this software without specific prior written permission.
-*
-* THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
-* AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
-* IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
-* ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE
-* LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
-* CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
-* SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
-* INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
-* CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
-* ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
-* POSSIBILITY OF SUCH DAMAGE.
-*
-* \author Billy Okal <okal@cs.uni-freiburg.de>
-* \author Sven Wehner <mail@svenwehner.de>
-*/
+ * Copyright 2014 Social Robotics Lab, University of Freiburg
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ *    # Redistributions of source code must retain the above copyright
+ *       notice, this list of conditions and the following disclaimer.
+ *    # Redistributions in binary form must reproduce the above copyright
+ *       notice, this list of conditions and the following disclaimer in the
+ *       documentation and/or other materials provided with the distribution.
+ *    # Neither the name of the University of Freiburg nor the names of its
+ *       contributors may be used to endorse or promote products derived from
+ *       this software without specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ * AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ * IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ * ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE
+ * LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+ * CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ * POSSIBILITY OF SUCH DAMAGE.
+ *
+ * \author Billy Okal <okal@cs.uni-freiburg.de>
+ * \author Sven Wehner <mail@svenwehner.de>
+ */
 
-#include <pedsim_simulator/config.h>
-#include <pedsim_simulator/scene.h>
+#include <pedsim_simulator/config.hpp>
+#include <pedsim_simulator/scene.hpp>
 
-#include <pedsim/ped_tree.h>
-#include <pedsim_simulator/element/agent.h>
-#include <pedsim_simulator/element/agentcluster.h>
-#include <pedsim_simulator/element/areawaypoint.h>
-#include <pedsim_simulator/element/attractionarea.h>
-#include <pedsim_simulator/element/obstacle.h>
-#include <pedsim_simulator/element/waitingqueue.h>
-#include <pedsim_simulator/force/alongwallforce.h>
-#include <pedsim_simulator/force/groupcoherenceforce.h>
-#include <pedsim_simulator/force/groupgazeforce.h>
-#include <pedsim_simulator/force/grouprepulsionforce.h>
-#include <pedsim_simulator/force/randomforce.h>
 #include <QGraphicsScene>
+#include <pedsim/ped_tree.h>
+#include <pedsim_simulator/element/agent.hpp>
+#include <pedsim_simulator/element/agentcluster.hpp>
+#include <pedsim_simulator/element/areawaypoint.hpp>
+#include <pedsim_simulator/element/attractionarea.hpp>
+#include <pedsim_simulator/element/obstacle.hpp>
+#include <pedsim_simulator/element/waitingqueue.hpp>
+#include <pedsim_simulator/force/alongwallforce.hpp>
+#include <pedsim_simulator/force/groupcoherenceforce.hpp>
+#include <pedsim_simulator/force/groupgazeforce.hpp>
+#include <pedsim_simulator/force/grouprepulsionforce.hpp>
+#include <pedsim_simulator/force/randomforce.hpp>
 
-#include <ros/ros.h>
+#include "rclcpp/rclcpp.hpp"
 
 // initialize static value
 Scene *Scene::Scene::instance = nullptr;
@@ -98,17 +98,17 @@ void Scene::clear()
   obstacles.clear();
 
   // remove all agents groups
-  foreach (AttractionArea *attraction, attractions)
+  for (AttractionArea *attraction : attractions)
     delete attraction;
   attractions.clear();
 
   // remove all agents clusters
-  foreach (AgentCluster *agentCluster, agentClusters)
+  for (AgentCluster *agentCluster : agentClusters)
     delete agentCluster;
   agentClusters.clear();
 
   // remove all agents groups
-  foreach (AgentGroup *group, agentGroups)
+  for (AgentGroup *group : agentGroups)
     delete group;
   agentGroups.clear();
 
@@ -125,7 +125,7 @@ QRectF Scene::itemsBoundingRect() const
 
   // iterate over all elements
   // → agents
-  foreach (Agent *agent, agents)
+  for (Agent *agent : agents)
   {
     if (!boundingRect.contains(agent->getVisiblePosition()))
     {
@@ -135,7 +135,7 @@ QRectF Scene::itemsBoundingRect() const
     }
   }
   // → obstacles
-  foreach (Obstacle *obstacle, obstacles)
+  for (Obstacle *obstacle : obstacles)
   {
     QPointF startPoint = obstacle->getVisiblePosition();
     QPointF endPoint(obstacle->getbx(), obstacle->getby());
@@ -148,7 +148,7 @@ QRectF Scene::itemsBoundingRect() const
     }
   }
   // → waypoints
-  foreach (Waypoint *waypoint, waypoints)
+  for (Waypoint *waypoint : waypoints)
   {
     AreaWaypoint *areaWaypoint = dynamic_cast<AreaWaypoint *>(waypoint);
     WaitingQueue *waitingQueue = dynamic_cast<WaitingQueue *>(waypoint);
@@ -177,7 +177,7 @@ QRectF Scene::itemsBoundingRect() const
     }
   }
   // → agent clusters
-  foreach (AgentCluster *agentCluster, agentClusters)
+  for (AgentCluster *agentCluster : agentClusters)
   {
     if (!boundingRect.contains(agentCluster->getVisiblePosition()))
     {
@@ -198,7 +198,7 @@ QMap<QString, AttractionArea *> Scene::getAttractions() { return attractions; }
 
 Agent *Scene::getAgentById(int idIn) const
 {
-  foreach (Agent *currentAgent, agents)
+  for (Agent *currentAgent : agents)
   {
     if (idIn == currentAgent->getId())
       return currentAgent;
@@ -221,7 +221,7 @@ const QMap<QString, AttractionArea *> &Scene::getAttractions() const
 
 Waypoint *Scene::getWaypointById(int idIn) const
 {
-  foreach (Waypoint *currentWaypoint, waypoints)
+  for (Waypoint *currentWaypoint : waypoints)
   {
     if (idIn == currentWaypoint->getId())
       return currentWaypoint;
@@ -258,7 +258,7 @@ AttractionArea *Scene::getClosestAttraction(const Ped::Tvector &positionIn,
   AttractionArea *minArg = nullptr;
 
   // find the attraction with minimal distance
-  foreach (AttractionArea *attraction, attractions)
+  for (AttractionArea *attraction : attractions)
   {
     double distance = (attraction->getPosition() - positionIn).length();
     if (distance < minDistance)
@@ -281,7 +281,7 @@ bool Scene::hasStarted() const { return (sceneTime == 0); }
 
 void Scene::dissolveClusters()
 {
-  foreach (AgentCluster *cluster, agentClusters)
+  for (AgentCluster *cluster : agentClusters)
   {
     QList<Agent *> newAgents = cluster->dissolve();
 
@@ -289,12 +289,13 @@ void Scene::dissolveClusters()
     QList<AgentGroup *> newGroups = AgentGroup::divideAgents(newAgents);
 
     // apply group forces
-    foreach (AgentGroup *currentGroup, newGroups)
+    for (AgentGroup *currentGroup : newGroups)
     {
       if (currentGroup->memberCount() == 1)
       {
         // we don't need one agent groups
         delete currentGroup;
+        continue;
       }
       else if (currentGroup->memberCount() > 1)
       {
@@ -303,7 +304,7 @@ void Scene::dissolveClusters()
       }
 
       // add group's agents to the scene
-      foreach (Agent *currentAgent, currentGroup->getMembers())
+      for (Agent *currentAgent : currentGroup->getMembers())
       {
         currentAgent->setWaypoints(cluster->getWaypoints());
 
@@ -395,7 +396,8 @@ void Scene::addWaitingQueue(WaitingQueue *queueIn)
   // sanity checks
   if (queueIn == nullptr)
   {
-    ROS_DEBUG("Cannot add null to the list of waiting queues!");
+    RCLCPP_DEBUG(rclcpp::get_logger(""),
+                 "Cannot add null to the list of waiting queues!");
     return;
   }
 
@@ -411,7 +413,8 @@ void Scene::addAttraction(AttractionArea *attractionIn)
   // sanity checks
   if (attractionIn == nullptr)
   {
-    ROS_DEBUG("Cannot add null to the list of attractions!");
+    RCLCPP_DEBUG(rclcpp::get_logger(""),
+                 "Cannot add null to the list of attractions!");
     return;
   }
 
@@ -429,7 +432,7 @@ bool Scene::removeAgent(Agent *agent)
 
   // remove agent from all groups
   QList<AgentGroup *> groupsToRemove;
-  foreach (AgentGroup *currentGroup, agentGroups)
+  for (AgentGroup *currentGroup : agentGroups)
   {
     currentGroup->removeMember(agent);
 
@@ -441,7 +444,7 @@ bool Scene::removeAgent(Agent *agent)
   // remove unnecessary groups
   // note: use QObject::deleteLater() to keep the group valid till after the
   // agent's destructor
-  foreach (AgentGroup *currentGroup, groupsToRemove)
+  for (AgentGroup *currentGroup : groupsToRemove)
   {
     agentGroups.removeAll(currentGroup);
     currentGroup->deleteLater();
@@ -473,7 +476,7 @@ bool Scene::removeWaypoint(Waypoint *waypoint)
 
   // remove waypoint from all agent clusters
   // (it is also removed from all agents in Ped::Tscene::removeWaypoint())
-  foreach (AgentCluster *cluster, agentClusters)
+  for (AgentCluster *cluster : agentClusters)
     cluster->removeWaypoint(waypoint);
 
   // inform users
@@ -507,7 +510,8 @@ bool Scene::removeWaitingQueue(WaitingQueue *queueIn)
   // sanity checks
   if (queueIn == nullptr)
   {
-    ROS_DEBUG("Cannot remove null from the list of waiting queues!");
+    RCLCPP_DEBUG(rclcpp::get_logger(""),
+                 "Cannot remove null from the list of waiting queues!");
     return false;
   }
 
@@ -533,7 +537,8 @@ bool Scene::removeAttraction(AttractionArea *attractionInIn)
   // sanity checks
   if (attractionInIn == nullptr)
   {
-    ROS_DEBUG("Cannot remove null from the list of attractions!");
+    RCLCPP_DEBUG(rclcpp::get_logger(""),
+                 "Cannot remove null from the list of attractions!");
     return false;
   }
 
@@ -609,7 +614,8 @@ void Scene::moveAllAgents()
   Ped::Tscene::moveAgents(CONFIG.getTimeStepSize());
 
   auto Dist = [](const double ax, const double ay, const double bx,
-                 const double by) -> double {
+                 const double by) -> double
+  {
     return std::hypot(ax - bx, ay - by);
   };
 
@@ -633,7 +639,8 @@ void Scene::moveAllAgents()
     if (d < agent_next_wp->getRadius())
     {
       // At sink waypoint.
-      ROS_DEBUG_STREAM("Killing agent: " << agent->getId());
+      RCLCPP_DEBUG_STREAM(rclcpp::get_logger(""),
+                          "Killing agent: " << agent->getId());
       removeAgent(agent);
     }
   }

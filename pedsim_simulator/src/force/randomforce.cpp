@@ -1,42 +1,43 @@
 /**
-* Copyright 2014 Social Robotics Lab, University of Freiburg
-*
-* Redistribution and use in source and binary forms, with or without
-* modification, are permitted provided that the following conditions are met:
-*
-*    # Redistributions of source code must retain the above copyright
-*       notice, this list of conditions and the following disclaimer.
-*    # Redistributions in binary form must reproduce the above copyright
-*       notice, this list of conditions and the following disclaimer in the
-*       documentation and/or other materials provided with the distribution.
-*    # Neither the name of the University of Freiburg nor the names of its
-*       contributors may be used to endorse or promote products derived from
-*       this software without specific prior written permission.
-*
-* THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
-* AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
-* IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
-* ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE
-* LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
-* CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
-* SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
-* INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
-* CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
-* ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
-* POSSIBILITY OF SUCH DAMAGE.
-*
-* \author Billy Okal <okal@cs.uni-freiburg.de>
-* \author Sven Wehner <mail@svenwehner.de>
-*/
+ * Copyright 2014 Social Robotics Lab, University of Freiburg
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ *    # Redistributions of source code must retain the above copyright
+ *       notice, this list of conditions and the following disclaimer.
+ *    # Redistributions in binary form must reproduce the above copyright
+ *       notice, this list of conditions and the following disclaimer in the
+ *       documentation and/or other materials provided with the distribution.
+ *    # Neither the name of the University of Freiburg nor the names of its
+ *       contributors may be used to endorse or promote products derived from
+ *       this software without specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ * AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ * IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ * ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE
+ * LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+ * CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ * POSSIBILITY OF SUCH DAMAGE.
+ *
+ * \author Billy Okal <okal@cs.uni-freiburg.de>
+ * \author Sven Wehner <mail@svenwehner.de>
+ */
 
-#include <pedsim_simulator/config.h>
-#include <pedsim_simulator/force/randomforce.h>
-#include <pedsim_simulator/rng.h>
-#include <pedsim_simulator/scene.h>
+#include <pedsim_simulator/config.hpp>
+#include <pedsim_simulator/force/randomforce.hpp>
+#include <pedsim_simulator/rng.hpp>
+#include <pedsim_simulator/scene.hpp>
 
-#include <ros/ros.h>
+#include "rclcpp/rclcpp.hpp"
 
-RandomForce::RandomForce(Agent* agentIn) : Force(agentIn) {
+RandomForce::RandomForce(Agent *agentIn) : Force(agentIn)
+{
   // initialize values
   setFactor(CONFIG.forceRandom);
   fadingDuration = 1;
@@ -49,10 +50,13 @@ RandomForce::RandomForce(Agent* agentIn) : Force(agentIn) {
 
 void RandomForce::onForceFactorChanged(double valueIn) { setFactor(valueIn); }
 
-void RandomForce::setFadingTime(double durationIn) {
+void RandomForce::setFadingTime(double durationIn)
+{
   // sanity checks
-  if (durationIn < 0) {
-    ROS_DEBUG("Cannot set fading time to invalid value: %f", durationIn);
+  if (durationIn < 0)
+  {
+    RCLCPP_DEBUG(rclcpp::get_logger(""),
+                 "Cannot set fading time to invalid value: %f", durationIn);
     return;
   }
 
@@ -61,7 +65,8 @@ void RandomForce::setFadingTime(double durationIn) {
 
 double RandomForce::getFadingTime() const { return fadingDuration; }
 
-Ped::Tvector RandomForce::computeNewDeviation() {
+Ped::Tvector RandomForce::computeNewDeviation()
+{
   // set up random distributions
   uniform_real_distribution<double> angleDistribution(0, 360);
   double deviationAngle = angleDistribution(RNG());
@@ -74,13 +79,15 @@ Ped::Tvector RandomForce::computeNewDeviation() {
   return deviation;
 }
 
-Ped::Tvector RandomForce::getForce(Ped::Tvector walkingDirection) {
+Ped::Tvector RandomForce::getForce(Ped::Tvector walkingDirection)
+{
   // use the current time to compute the fading progress
   double time = SCENE.getTime();
   double progress = fmod(time, fadingDuration);
 
   // create a new fading goal when necessary
-  if (progress < CONFIG.getTimeStepSize()) {
+  if (progress < CONFIG.getTimeStepSize())
+  {
     lastDeviation = nextDeviation;
     nextDeviation = computeNewDeviation();
   }
@@ -95,7 +102,8 @@ Ped::Tvector RandomForce::getForce(Ped::Tvector walkingDirection) {
   return force;
 }
 
-QString RandomForce::toString() const {
+QString RandomForce::toString() const
+{
   return tr("RandomForce (fading duration: %1; factor: %2)")
       .arg(fadingDuration)
       .arg(factor);

@@ -29,21 +29,21 @@
  * \author Sven Wehner <mail@svenwehner.de>
  */
 
-#include <pedsim_simulator/element/agent.h>
-#include <pedsim_simulator/element/agentcluster.h>
-#include <pedsim_simulator/element/areawaypoint.h>
-#include <pedsim_simulator/element/attractionarea.h>
-#include <pedsim_simulator/element/obstacle.h>
-#include <pedsim_simulator/element/waitingqueue.h>
-#include <pedsim_simulator/scenarioreader.h>
+#include <pedsim_simulator/element/agent.hpp>
+#include <pedsim_simulator/element/agentcluster.hpp>
+#include <pedsim_simulator/element/areawaypoint.hpp>
+#include <pedsim_simulator/element/attractionarea.hpp>
+#include <pedsim_simulator/element/obstacle.hpp>
+#include <pedsim_simulator/element/waitingqueue.hpp>
+#include <pedsim_simulator/scenarioreader.hpp>
 
 #include <QFile>
 #include <iostream>
 
-#include <ros/ros.h>
-
 #define _USE_MATH_DEFINES
 #include <math.h>
+
+#include "rclcpp/rclcpp.hpp"
 
 ScenarioReader::ScenarioReader()
 {
@@ -54,13 +54,14 @@ ScenarioReader::ScenarioReader()
 
 bool ScenarioReader::readFromFile(const QString &filename, double obstacleOffsetX, double obstacleOffsetY)
 {
-  ROS_DEBUG("Loading scenario file '%s'.", filename.toStdString().c_str());
+  RCLCPP_DEBUG(rclcpp::get_logger(""), "Loading scenario file '%s'.",
+               filename.toStdString().c_str());
 
   // open file
   QFile file(filename);
   if (!file.open(QIODevice::ReadOnly | QIODevice::Text))
   {
-    ROS_DEBUG("Couldn't open scenario file!");
+    RCLCPP_DEBUG(rclcpp::get_logger(""), "Couldn't open scenario file!");
     return false;
   }
 
@@ -77,7 +78,7 @@ bool ScenarioReader::readFromFile(const QString &filename, double obstacleOffset
   if (xmlReader.hasError())
   {
     // TODO - fix qstring and std string issues here to show error lines
-    ROS_DEBUG("Error while reading scenario file");
+    RCLCPP_DEBUG(rclcpp::get_logger(""), "Error while reading scenario file");
     return false;
   }
 
@@ -196,7 +197,8 @@ void ScenarioReader::processData(double obstacleOffsetX, double obstacleOffsetY)
     {
       if (currentAgents == nullptr)
       {
-        ROS_DEBUG("Invalid <addwaypoint> element outside of agent element!");
+        RCLCPP_DEBUG(rclcpp::get_logger(""),
+                     "Invalid <addwaypoint> element outside of agent element!");
         return;
       }
 
@@ -213,7 +215,8 @@ void ScenarioReader::processData(double obstacleOffsetX, double obstacleOffsetY)
     {
       if (currentAgents == nullptr)
       {
-        ROS_DEBUG("Invalid <addqueue> element outside of agent element!");
+        RCLCPP_DEBUG(rclcpp::get_logger(""),
+                     "Invalid <addqueue> element outside of agent element!");
         return;
       }
 
@@ -224,7 +227,8 @@ void ScenarioReader::processData(double obstacleOffsetX, double obstacleOffsetY)
     else
     {
       // inform the user about invalid elements
-      ROS_DEBUG("Unknown element: <%s>", elementName.toStdString().c_str());
+      RCLCPP_DEBUG(rclcpp::get_logger(""), "Unknown element: <%s>",
+                   elementName.toStdString().c_str());
     }
   }
   else if (xmlReader.isEndElement())
