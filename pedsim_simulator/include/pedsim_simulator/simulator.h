@@ -1,32 +1,32 @@
 /**
-* Copyright 2014-2016 Social Robotics Lab, University of Freiburg
-*
-* Redistribution and use in source and binary forms, with or without
-* modification, are permitted provided that the following conditions are met:
-*
-*    # Redistributions of source code must retain the above copyright
-*       notice, this list of conditions and the following disclaimer.
-*    # Redistributions in binary form must reproduce the above copyright
-*       notice, this list of conditions and the following disclaimer in the
-*       documentation and/or other materials provided with the distribution.
-*    # Neither the name of the University of Freiburg nor the names of its
-*       contributors may be used to endorse or promote products derived from
-*       this software without specific prior written permission.
-*
-* THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
-* AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
-* IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
-* ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE
-* LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
-* CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
-* SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
-* INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
-* CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
-* ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
-* POSSIBILITY OF SUCH DAMAGE.
-*
-* \author Billy Okal <okal@cs.uni-freiburg.de>
-*/
+ * Copyright 2014-2016 Social Robotics Lab, University of Freiburg
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ *    # Redistributions of source code must retain the above copyright
+ *       notice, this list of conditions and the following disclaimer.
+ *    # Redistributions in binary form must reproduce the above copyright
+ *       notice, this list of conditions and the following disclaimer in the
+ *       documentation and/or other materials provided with the distribution.
+ *    # Neither the name of the University of Freiburg nor the names of its
+ *       contributors may be used to endorse or promote products derived from
+ *       this software without specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ * AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ * IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ * ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE
+ * LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+ * CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ * POSSIBILITY OF SUCH DAMAGE.
+ *
+ * \author Billy Okal <okal@cs.uni-freiburg.de>
+ */
 
 #ifndef SIMULATOR_H
 #define SIMULATOR_H
@@ -75,26 +75,27 @@ using SimConfig = pedsim_simulator::PedsimSimulatorConfig;
 /// \class Simulator
 /// \brief Simulation wrapper
 /// \details ROS interface to the scene object provided by pedsim
-class Simulator {
- public:
-  explicit Simulator(const ros::NodeHandle& node);
+class Simulator
+{
+public:
+  explicit Simulator(const ros::NodeHandle &node);
   virtual ~Simulator();
   bool initializeSimulation();
   void runSimulation();
 
   // callbacks
-  bool onPauseSimulation(std_srvs::Empty::Request& request,
-                         std_srvs::Empty::Response& response);
-  bool onUnpauseSimulation(std_srvs::Empty::Request& request,
-                           std_srvs::Empty::Response& response);
+  bool onPauseSimulation(std_srvs::Empty::Request &request,
+                         std_srvs::Empty::Response &response);
+  bool onUnpauseSimulation(std_srvs::Empty::Request &request,
+                           std_srvs::Empty::Response &response);
 
-  void spawnCallback(const ros::TimerEvent& event);
+  void spawnCallback(const ros::TimerEvent &event);
 
- protected:
-  void reconfigureCB(SimConfig& config, uint32_t level);
+protected:
+  void reconfigureCB(SimConfig &config, uint32_t level);
   dynamic_reconfigure::Server<SimConfig> server_;
 
- private:
+private:
   void updateRobotPositionFromTF();
   void publishAgents();
   void publishGroups();
@@ -102,7 +103,7 @@ class Simulator {
   void publishRobotPosition();
   void publishWaypoints();
 
- private:
+private:
   ros::NodeHandle nh_;
   bool paused_;
   ros::Timer spawn_timer_;
@@ -124,12 +125,12 @@ class Simulator {
 
   // pointers and additional data
   std::unique_ptr<tf::TransformListener> transform_listener_;
-  Agent* robot_;
+  Agent *robot_;
   tf::StampedTransform last_robot_pose_;
   geometry_msgs::Quaternion last_robot_orientation_;
 
   inline std::string agentStateToActivity(
-      const AgentStateMachine::AgentState& state) const;
+      const AgentStateMachine::AgentState &state) const;
 
   inline std_msgs::Header createMsgHeader() const;
 };

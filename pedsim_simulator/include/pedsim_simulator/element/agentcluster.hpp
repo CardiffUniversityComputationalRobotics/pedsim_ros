@@ -38,7 +38,8 @@
 class Waypoint;
 class WaitingQueue;
 
-class AgentCluster : public ScenarioElement {
+class AgentCluster : public ScenarioElement
+{
   Q_OBJECT
 
   // Constructor and Destructor
@@ -76,6 +77,9 @@ public:
   void setDistribution(double xIn, double yIn);
   void setDistributionWidth(double xIn);
   void setDistributionHeight(double yIn);
+  void setRandom(bool randomIn);
+  void setStaticAgent(bool staticAgentIn);
+  void setOrientation(double orientationIn);
 
   // → ScenarioElement Overrides/Overloads
 public:
@@ -92,6 +96,9 @@ protected:
   Ped::Tagent::AgentType agentType;
   bool shallCreateGroups;
   QList<Waypoint *> waypoints;
+  bool isRandom;
+  bool isStaticAgent;
+  double orientation;
 };
 
 #endif

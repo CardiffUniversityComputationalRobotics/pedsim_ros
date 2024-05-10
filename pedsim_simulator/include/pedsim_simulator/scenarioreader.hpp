@@ -37,17 +37,18 @@
 #include <QPair>
 #include <QXmlStreamReader>
 
-class ScenarioReader {
+class ScenarioReader
+{
   // Constructor and Destructor
 public:
   ScenarioReader();
 
   // Methods
 public:
-  bool readFromFile(const QString &filename);
+  bool readFromFile(const QString &filename, double obstacleOffsetX, double obstacleOffsetY);
 
 protected:
-  void processData();
+  void processData(double obstacleOffsetX, double obstacleOffsetY);
 
   // Attributes
 private:

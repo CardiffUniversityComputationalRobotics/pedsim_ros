@@ -69,8 +69,8 @@
 #include <pedsim_simulator/scenarioreader.hpp>
 #include <pedsim_simulator/scene.hpp>
 
-//#include <dynamic_reconfigure/server.h>
-//#include <pedsim_simulator/PedsimSimulatorConfig.hpp>
+// #include <dynamic_reconfigure/server.h>
+// #include <pedsim_simulator/PedsimSimulatorConfig.hpp>
 
 // using SimConfig = pedsim_simulator::PedsimSimulatorConfig;
 using namespace pedsim_msgs::msg;
@@ -78,7 +78,8 @@ using namespace pedsim_msgs::msg;
 /// \class Simulator
 /// \brief Simulation wrapper
 /// \details ROS interface to the scene object provided by pedsim
-class Simulator : public rclcpp::Node {
+class Simulator : public rclcpp::Node
+{
 public:
   Simulator();
   void initializeParams();
@@ -145,6 +146,10 @@ private:
   double robot_radius;
   double agent_radius;
   double forceSocial;
+
+  // obstacle offset
+  double obstacleOffsetX;
+  double obstacleOffsetY;
 };
 
 #endif

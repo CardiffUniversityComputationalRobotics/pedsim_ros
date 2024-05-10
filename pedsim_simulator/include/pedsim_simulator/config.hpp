@@ -37,7 +37,8 @@
 
 #include <pedsim_simulator/utilities.hpp>
 
-class Config : public QObject {
+class Config : public QObject
+{
   Q_OBJECT
 
 protected:
@@ -75,6 +76,7 @@ public slots:
   void setGroupRepulsionForce(double valueIn);
   void setRandomForce(double valueIn);
   void setAlongWallForce(double valueIn);
+  void setFrozenAgentDetection(bool valueIn);
 
   // Methods
 public:
@@ -108,6 +110,9 @@ public:
 
   // enable/disable groups behaviour
   bool groups_enabled;
+
+  // enable/disable frozen agent detection
+  bool frozenAgentsDetection;
 
   // cells
   double cell_width;

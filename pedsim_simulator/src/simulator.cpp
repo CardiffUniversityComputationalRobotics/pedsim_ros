@@ -78,8 +78,8 @@ void Simulator::initializeParams()
   robot_radius = this->get_parameter("robot_radius").as_double();
   agent_radius = this->get_parameter("agent_radius").as_double();
   forceSocial = this->get_parameter("force_social").as_double();
-  obstacleOffsetX = this->get_parameter("obstacle_x").as_double();
-  obstacleOffsetY = this->get_parameter("obstacle_y").as_double();
+  obstacleOffsetX = this->get_parameter("obstacle_offset_x").as_double();
+  obstacleOffsetY = this->get_parameter("obstacle_offset_y").as_double();
 }
 
 bool Simulator::initializeSimulation()

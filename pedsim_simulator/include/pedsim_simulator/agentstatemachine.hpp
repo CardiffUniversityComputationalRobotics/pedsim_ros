@@ -32,6 +32,7 @@
 #ifndef _agentstatemachine_h_
 #define _agentstatemachine_h_
 
+#include "rclcpp/rclcpp.hpp"
 #include <QObject>
 
 // Forward Declarations
@@ -42,19 +43,22 @@ class QueueingWaypointPlanner;
 class GroupWaypointPlanner;
 class ShoppingPlanner;
 
-class AgentStateMachine : public QObject {
+class AgentStateMachine : public QObject
+{
   Q_OBJECT
 
   // Enums
   // TODO - switch to enum classes
 public:
-  typedef enum {
+  typedef enum
+  {
     StateNone = 0,
     StateWaiting = 1,
     StateQueueing = 2,
     StateWalking = 3,
     StateGroupWalking = 4,
-    StateShopping = 5
+    StateShopping = 5,
+    StateFrozen = 6
   } AgentState;
 
   // Constructor and Destructor
@@ -97,6 +101,7 @@ protected:
   // → Attraction
   AttractionArea *groupAttraction;
   bool shallLoseAttraction;
+  uint64_t diffTimeIteration;
 };
 
 #endif

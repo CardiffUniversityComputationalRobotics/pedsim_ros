@@ -34,6 +34,7 @@
 
 #include <pedsim/ped_agent.h>
 #include <pedsim_simulator/element/scenarioelement.hpp>
+#include <geometry_msgs/msg/point.hpp>
 
 #ifndef Q_MOC_RUN
 #include "rclcpp/rclcpp.hpp"
@@ -47,7 +48,8 @@ class Force;
 class Waypoint;
 class WaypointPlanner;
 
-class Agent : public ScenarioElement, public Ped::Tagent {
+class Agent : public ScenarioElement, public Ped::Tagent
+{
   Q_OBJECT
 
   // Constructor and Destructor
@@ -107,6 +109,9 @@ public:
   QList<const Agent *> getNeighbors() const;
   void disableForce(const QString &forceNameIn);
   void enableAllForces();
+  uint64_t getLastTimeIteration() const;
+  bool getIsStatic() const;
+  double getOrientation() const;
 
   // → Ped::Tagent Overrides/Overloads
 public:
@@ -122,6 +127,12 @@ public:
   void setX(double xIn);
   void setY(double yIn);
   void setType(Ped::Tagent::AgentType typeIn);
+  void setRandom(bool randomIn);
+  void setStaticAgent(bool staticAgentIn);
+  void setOrientation(double orientationIn);
+  bool checkIfFrozen();
+  bool hasMovement();
+  void setFrozenStatus(string status);
 
   // → VisibleScenarioElement Overrides/Overloads
 public:
@@ -147,6 +158,31 @@ protected:
 
   // → waypoint planner
   WaypointPlanner *waypointplanner;
+
+  // → random waypoints
+  bool isRandom;
+
+  // → static agent
+  bool isStaticAgent;
+
+  // → static orientation
+  double orientation;
+
+  // → lastPosition for frozen checking
+  geometry_msgs::msg::Point lastPosition;
+
+  // → lastTimePosition is the time of last recorded position
+  uint64_t lastTimePosition;
+
+  // → lastTimeIteration is the time to control iterations
+  uint64_t lastTimeIteration;
+
+  // → frozenStatus string moving|possibly_frozen|frozen
+  string frozenStatus;
+
+  double frozenDiffPosition;
+
+  uint16_t frozenDiffTime;
 };
 
 #endif
