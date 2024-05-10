@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python
 import roslib
 roslib.load_manifest('pedsim_simulator')
 import rospy

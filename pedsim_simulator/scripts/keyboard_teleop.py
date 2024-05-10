@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python
 
 # Copyright (c) 2011, Willow Garage, Inc.
 # All rights reserved.
@@ -31,13 +31,11 @@
 # all turtlebot software for simple keyboard teleop
 
 import rospy
-
-from geometry_msgs.msg import Twist
-
-import sys
 import select
+import sys
 import termios
 import tty
+from geometry_msgs.msg import Twist
 
 msg = """
 Control the PedSim robot!
@@ -113,8 +111,8 @@ if __name__ == "__main__":
     control_speed = 0
     control_turn = 0
     try:
-        print(msg)
-        print(vels(speed, turn))
+        print msg
+        print vels(speed, turn)
         while(1):
             key = getKey()
             if key in moveBindings.keys():
@@ -126,9 +124,9 @@ if __name__ == "__main__":
                 turn = turn * speedBindings[key][1]
                 count = 0
 
-                print(vels(speed, turn))
+                print vels(speed, turn)
                 if (status == 14):
-                    print(msg)
+                    print msg
                 status = (status + 1) % 15
             elif key == ' ' or key == 'k':
                 x = 0
@@ -169,8 +167,8 @@ if __name__ == "__main__":
             twist.angular.z = control_turn
             pub.publish(twist)
 
-    except Exception as e:
-        print(e)
+    except:
+        print e
 
     finally:
         twist = Twist()
