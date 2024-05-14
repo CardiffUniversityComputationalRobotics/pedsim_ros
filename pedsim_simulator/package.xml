@@ -25,6 +25,8 @@
   <depend>pedsim_msgs</depend>
   <depend>pedsim_srvs</depend>
   <depend>pedsim_utils</depend>
+  <depend>pedsim_visualizer</depend>
+  <depend>pedsim_rviz_plugin</depend>
   <depend>std_msgs</depend>
   <depend>std_srvs</depend>
   <depend>geometry_msgs</depend>

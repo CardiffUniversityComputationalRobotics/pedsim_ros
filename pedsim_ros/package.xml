@@ -24,7 +24,6 @@
   <exec_depend>pedsim_simulator</exec_depend>
   <exec_depend>pedsim_srvs</exec_depend>
   <exec_depend>pedsim_utils</exec_depend>
-  <exec_depend>pedsim_sensors</exec_depend>
   <exec_depend>pedsim_visualizer</exec_depend>
 
   <export>
