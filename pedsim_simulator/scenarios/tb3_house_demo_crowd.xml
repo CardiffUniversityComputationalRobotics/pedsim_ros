@@ -59,7 +59,7 @@
         <addwaypoint id="robot_goal"/>
     </agent>
 
-    <agent x="-1" y="-2" n="3" dx="0" dy="0" type="0">
+    <agent x="-1" y="-2" n="3" dx="0.5" dy="0.5" type="0">
         <addwaypoint id="wp_agent1_1"/>
         <addwaypoint id="wp_agent1_2"/>
         <addwaypoint id="wp_agent1_3"/>
