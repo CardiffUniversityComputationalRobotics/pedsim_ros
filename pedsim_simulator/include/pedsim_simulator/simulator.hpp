@@ -136,6 +136,7 @@ private:
   // Parameters
   string odom_frame_id;
   string base_frame_id;
+  bool detect_frozen_agents;
   bool groups_enabled;
   double max_robot_speed;
   double update_rate;

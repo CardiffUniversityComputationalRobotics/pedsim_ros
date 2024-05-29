@@ -32,7 +32,7 @@
 #include "pedsim_simulator/element/agentcluster.hpp"
 #include "pedsim_simulator/scene.hpp"
 #include "pedsim_simulator/simulator.hpp"
-
+#include "pedsim_simulator/config.hpp"
 #include "pedsim_utils/geometry.hpp"
 
 using namespace pedsim;
@@ -65,6 +65,7 @@ void Simulator::initializeParams()
   this->declare_parameter("force_social", 10.0);
   this->declare_parameter("obstacle_offset_x", 0.0);
   this->declare_parameter("obstacle_offset_y", 0.0);
+  this->declare_parameter("detect_frozen_agents", false);
 
   odom_frame_id = this->get_parameter("odom_frame_id").as_string();
   base_frame_id = this->get_parameter("base_frame_id").as_string();
@@ -80,6 +81,9 @@ void Simulator::initializeParams()
   forceSocial = this->get_parameter("force_social").as_double();
   obstacleOffsetX = this->get_parameter("obstacle_offset_x").as_double();
   obstacleOffsetY = this->get_parameter("obstacle_offset_y").as_double();
+  detect_frozen_agents = this->get_parameter("detect_frozen_agents").as_bool();
+
+  CONFIG.setFrozenAgentDetection(detect_frozen_agents);
 }
 
 bool Simulator::initializeSimulation()
