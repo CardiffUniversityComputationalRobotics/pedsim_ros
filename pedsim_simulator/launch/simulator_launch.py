@@ -22,50 +22,58 @@ from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from launch.conditions import IfCondition
 
+
 def generate_launch_description():
-    namespace = LaunchConfiguration('namespace')
+    namespace = LaunchConfiguration("namespace")
     # Get package directory
-    simulator_dir = get_package_share_directory('pedsim_simulator')
+    simulator_dir = get_package_share_directory("pedsim_simulator")
     # Get config file
-    config_file_path = os.path.join(simulator_dir, 'config', 'params.yaml')
+    config_file_path = os.path.join(simulator_dir, "config", "params.yaml")
 
     # Launch configuration
-    scene_file = LaunchConfiguration('scene_file')
-    config_file = LaunchConfiguration('config_file')
-    run_pedsim_tf2 = LaunchConfiguration('run_pedsim_tf2')
+    scene_file = LaunchConfiguration("scene_file")
+    config_file = LaunchConfiguration("config_file")
+    run_pedsim_tf2 = LaunchConfiguration("run_pedsim_tf2")
 
-
-    return LaunchDescription([
-        # Set env var to print messages to stdout immediately
-        SetEnvironmentVariable('RCUTILS_CONSOLE_STDOUT_LINE_BUFFERED', '1'),
-        DeclareLaunchArgument(
-            'namespace',
-            default_value='',
-            description='Top-level namespace'),
-        DeclareLaunchArgument(
-            'scene_file', 
-            default_value=os.path.join(simulator_dir, 'scenarios', 'office-cubicles.xml'),
-            description='Path to the cenario file'),
-        DeclareLaunchArgument(
-            'config_file', 
-            default_value=config_file_path,
-            description='Path to the simulator config file'),  
-        DeclareLaunchArgument(
-            'run_pedsim_tf2', 
-            default_value='False',
-            description='Whether to launch pedestrian tf2 node'),        
-        Node(
-            package='pedsim_simulator',
-            executable='pedsim_simulator',
-            name='pedsim_simulator',
-            output='screen',
-            namespace=namespace,
-            parameters=[{'scene_file': scene_file}, config_file]),
-        Node(
-            package='pedsim_tf2',
-            executable='pedsim_tf2_node',
-            name='pedsim_tf2_node',
-            output='screen',
-            namespace=namespace,
-            condition=IfCondition(run_pedsim_tf2))
-    ])
+    return LaunchDescription(
+        [
+            # Set env var to print messages to stdout immediately
+            SetEnvironmentVariable("RCUTILS_CONSOLE_STDOUT_LINE_BUFFERED", "1"),
+            DeclareLaunchArgument(
+                "namespace", default_value="", description="Top-level namespace"
+            ),
+            DeclareLaunchArgument(
+                "scene_file",
+                default_value=os.path.join(
+                    simulator_dir, "scenarios", "office-cubicles.xml"
+                ),
+                description="Path to the scenario file",
+            ),
+            DeclareLaunchArgument(
+                "config_file",
+                default_value=config_file_path,
+                description="Path to the simulator config file",
+            ),
+            DeclareLaunchArgument(
+                "run_pedsim_tf2",
+                default_value="False",
+                description="Whether to launch pedestrian tf2 node",
+            ),
+            Node(
+                package="pedsim_simulator",
+                executable="pedsim_simulator",
+                name="pedsim_simulator",
+                output="screen",
+                namespace=namespace,
+                parameters=[{"scene_file": scene_file}, config_file],
+            ),
+            Node(
+                package="pedsim_tf2",
+                executable="pedsim_tf2_node",
+                name="pedsim_tf2_node",
+                output="screen",
+                namespace=namespace,
+                condition=IfCondition(run_pedsim_tf2),
+            ),
+        ]
+    )
