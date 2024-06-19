@@ -63,7 +63,7 @@ namespace pedsim
 
   void PedsimTF2::step()
   {
-    rclcpp::Rate loop_rate(100ms);
+    rclcpp::Rate loop_rate(10ms);
     while (rclcpp::ok())
     {
       if (states_ != NULL)

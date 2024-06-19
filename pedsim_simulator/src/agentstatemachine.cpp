@@ -86,8 +86,8 @@ void AgentStateMachine::doStateTransition()
       {
         if (agent->checkIfFrozen())
         {
-          RCLCPP_INFO_STREAM(rclcpp::get_logger(""), "###################");
-          RCLCPP_INFO_STREAM(rclcpp::get_logger(""), "Agent [" << agent->getId() << "] is frozen");
+          // RCLCPP_INFO_STREAM(rclcpp::get_logger(""), "###################");
+          // RCLCPP_INFO_STREAM(rclcpp::get_logger(""), "Agent [" << agent->getId() << "] is frozen");
           activateState(StateFrozen);
           agent->setFrozenStatus("moving");
           return;
