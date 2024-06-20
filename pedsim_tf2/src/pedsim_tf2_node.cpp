@@ -81,7 +81,7 @@ namespace pedsim
         }
       }
       rclcpp::spin_some(shared_from_this());
-      loop_rate.sleep();
+      // loop_rate.sleep();
     }
   }
 
