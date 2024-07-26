@@ -35,6 +35,9 @@
 #include <pedsim/ped_agent.h>
 #include <pedsim_simulator/element/scenarioelement.hpp>
 #include <geometry_msgs/msg/point.hpp>
+#include <tf2_ros/transform_listener.h>
+#include "tf2_ros/buffer.h"
+#include "geometry_msgs/msg/transform_stamped.hpp"
 
 #ifndef Q_MOC_RUN
 #include "rclcpp/rclcpp.hpp"
@@ -128,6 +131,7 @@ public:
   void setY(double yIn);
   void setType(Ped::Tagent::AgentType typeIn);
   void setRandom(bool randomIn);
+  void setFollowFrame(QString followFrameIn);
   void setStaticAgent(bool staticAgentIn);
   void setOrientation(double orientationIn);
   bool checkIfFrozen();
@@ -161,6 +165,8 @@ protected:
 
   // → random waypoints
   bool isRandom;
+  // → follow frame option
+  QString followFrame;
 
   // → static agent
   bool isStaticAgent;
@@ -183,6 +189,13 @@ protected:
   double frozenDiffPosition;
 
   uint16_t frozenDiffTime;
+
+  // rclcpp::Node::SharedPtr node;
+  // transform variable
+  std::unique_ptr<tf2_ros::Buffer> tf_buffer_;
+  std::shared_ptr<tf2_ros::TransformListener> tf_listener_;
+
+  uint16_t simpleCounter;
 };
 
 #endif

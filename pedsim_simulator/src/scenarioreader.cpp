@@ -163,6 +163,7 @@ void ScenarioReader::processData(double obstacleOffsetX, double obstacleOffsetY)
       const bool staticAgent = elementAttributes.value("staticagent").toString().toInt();
       const double orientation_degree = elementAttributes.value("orientation").toString().toDouble();
       const double orientation = (orientation_degree / 180) * M_PI;
+      const QString followFrame = elementAttributes.value("followframe").toString();
       AgentCluster *agentCluster = new AgentCluster(x, y, n);
       agentCluster->setDistribution(dx, dy);
 
@@ -172,6 +173,7 @@ void ScenarioReader::processData(double obstacleOffsetX, double obstacleOffsetY)
       agentCluster->setRandom(random);
       agentCluster->setStaticAgent(staticAgent);
       agentCluster->setOrientation(orientation);
+      agentCluster->setFollowFrame(followFrame);
       SCENE.addAgentCluster(agentCluster);
       currentAgents = agentCluster;
     }

@@ -46,6 +46,7 @@ AgentCluster::AgentCluster(double xIn, double yIn, int countIn)
   agentType = Ped::Tagent::ADULT;
   shallCreateGroups = true;
   isRandom = 0;
+  followFrame = "";
   isStaticAgent = 0;
   orientation = 0;
 };
@@ -76,6 +77,7 @@ QList<Agent *> AgentCluster::dissolve()
     a->setPosition(randomizedX, randomizedY);
     a->setType(agentType);
     a->setRandom(isRandom);
+    a->setFollowFrame(followFrame);
     a->setStaticAgent(isStaticAgent);
     a->setOrientation(orientation);
 
@@ -227,6 +229,11 @@ void AgentCluster::setRandom(bool randomIn)
 {
   isRandom = randomIn;
 }
+void AgentCluster::setFollowFrame(QString followFrameIn)
+{
+  followFrame = followFrameIn;
+}
+
 
 void AgentCluster::setStaticAgent(bool staticAgentIn)
 {
