@@ -27,11 +27,11 @@ model of [Helbing et. al](http://arxiv.org/pdf/cond-mat/9805244.pdf). The implem
 
 ## Installation
 
-The default version is now `gz-humble-devel`.
+The default version is now `noetic-devel`.
 
 ```
 cd [workspace]/src
-git clone https://github.com/srl-freiburg/pedsim_ros.git
+https://github.com/CardiffUniversityComputationalRobotics/pedsim_ros
 colcon build
 ```
 
