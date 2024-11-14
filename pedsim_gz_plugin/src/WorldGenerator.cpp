@@ -1,0 +1,141 @@
+
+#include "pedsim_gz_plugin/WorldGenerator.h"
+
+using namespace tinyxml2;
+
+namespace PedsimGazeboPlugin {
+    using namespace std::chrono_literals;
+    using std::placeholders::_1;
+    using std::placeholders::_2;
+
+    PedSimAddActors::PedSimAddActors() : Node("agent_spawner")
+    {
+        auto qos = rclcpp::SensorDataQoS();
+        subscription_ = this->create_subscription<pedsim_msgs::msg::AgentStates>(
+            "pedsim_simulator/simulated_agents", qos,
+            std::bind(&PedSimAddActors::actor_poses_callback, this, std::placeholders::_1));
+    }
+
+    PedSimAddActors::~PedSimAddActors()
+    {
+    }
+
+    void PedSimAddActors::spawn_pedsim(pedsim_msgs::msg::AgentStates::SharedPtr agents_)
+    { 
+        if (!spawnedAgents_)
+        {
+            gz_node_ = std::make_shared<gz::transport::Node>();
+
+            // Spawn multiple models with different positions
+            for (size_t idx = 0; idx < agents_->agent_states.size(); ++idx)
+            {
+                auto dataAgent_ = agents_->agent_states[idx];
+                std::string agentName = "agent_" + std::to_string(dataAgent_.id);
+
+                // Generate sdf file of agent
+                std::string agentSDF = generate_model_sdf(agentName);
+
+                // Set positions of agent
+                gz::msgs::Pose agentPose;
+                auto agentPosition = agentPose.mutable_position();
+                agentPosition->set_x(dataAgent_.pose.position.x);
+                agentPosition->set_y(dataAgent_.pose.position.y);
+                agentPosition->set_z(dataAgent_.pose.position.z);
+
+                auto agentOrientation = agentPose.mutable_orientation();
+                agentOrientation->set_x(dataAgent_.pose.orientation.x);
+                agentOrientation->set_y(dataAgent_.pose.orientation.y);
+                agentOrientation->set_z(dataAgent_.pose.orientation.z);
+                agentOrientation->set_w(dataAgent_.pose.orientation.w);
+
+                // Add model to world
+                spawn_model(agentName, agentSDF, agentPose);
+                std::chrono::duration<int, std::milli> ms(200);
+            }
+            spawnedAgents_ = true;
+        }
+    }
+
+    std::string PedSimAddActors::generate_model_sdf(const std::string &agentName_)
+    {
+        // Library of models
+        std::string skin_filename[] = {"walk.dae",       "walk-green.dae",    "walk-blue.dae",
+                                    "walk-red.dae",    "stand.dae" };
+        std::string animation_filename[] = {"walk.dae",       "walk-green.dae",    "walk-blue.dae",
+                                    "walk-red.dae",    "stand.dae" };
+        // Get the path to the media folder within the ROS2 package
+        std::string package_share_directory = ament_index_cpp::get_package_share_directory("pedsim_gz_plugin");
+        std::string models_path = package_share_directory + "/models/";
+
+
+        XMLDocument doc;
+        XMLElement *sdfElement = doc.NewElement("sdf");
+        sdfElement->SetAttribute("version", "1.6");
+        doc.InsertFirstChild(sdfElement);
+        
+        // Actor
+        XMLElement *actorElement = doc.NewElement("actor");
+        actorElement->SetAttribute("name", agentName_.c_str());
+        sdfElement->InsertEndChild(actorElement);
+        XMLElement *skinElement = doc.NewElement("skin");
+        XMLElement *skinFilenameElement = doc.NewElement("filename");
+        skinFilenameElement->SetText(("file:/" + models_path + skin_filename[4]).c_str());
+        skinElement->InsertEndChild(skinFilenameElement);
+        XMLElement *skinScaleElement = doc.NewElement("scale");
+        skinScaleElement->SetText("1.0");
+        skinElement->InsertEndChild(skinScaleElement);
+        actorElement->InsertEndChild(skinElement);
+
+        // Animation 1 - walk
+        XMLElement *animationElement1 = doc.NewElement("animation");
+        animationElement1->SetAttribute("name", "walk");
+        XMLElement *animationFilenameElement1 = doc.NewElement("filename");
+        animationFilenameElement1->SetText(("file:/" + models_path + animation_filename[4]).c_str());
+        animationElement1->InsertEndChild(animationFilenameElement1);
+        XMLElement *interpolateElement1 = doc.NewElement("interpolate_x");
+        interpolateElement1->SetText("true");
+        animationElement1->InsertEndChild(interpolateElement1);
+        actorElement->InsertEndChild(animationElement1);
+
+        XMLPrinter printer;
+        doc.Print(&printer);
+        return std::string(printer.CStr());
+    }
+
+    void PedSimAddActors::spawn_model(const std::string &agentName, const std::string &agentSDF, const gz::msgs::Pose &agentPose)
+    {
+        gz::msgs::EntityFactory req;
+        gz::msgs::Boolean res;
+        bool result;
+        unsigned int timeout = 5000; // Timeout in milliseconds
+
+        req.set_sdf(agentSDF);
+        req.set_name(agentName);
+        req.mutable_pose()->CopyFrom(agentPose);
+
+        bool executed = gz_node_->Request("/world/default/create", req, timeout, res, result);
+
+        if (executed && result && res.data())
+        {
+            RCLCPP_INFO(this->get_logger(), "Successfully spawned %s in Gazebo Sim", agentName.c_str());
+        }
+        else
+        {
+            RCLCPP_ERROR(this->get_logger(), "Failed to spawn %s in Gazebo Sim", agentName.c_str());
+        }
+    }
+
+    void PedSimAddActors::actor_poses_callback(const pedsim_msgs::msg::AgentStates::SharedPtr actors)
+    {
+        spawn_pedsim(actors);
+    }
+}
+
+int main(int argc, char **argv)
+{
+    rclcpp::init(argc, argv);
+    auto node = std::make_shared<PedsimGazeboPlugin::PedSimAddActors>();
+    rclcpp::spin(node);
+    rclcpp::shutdown();
+    return 0;
+}
