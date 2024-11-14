@@ -22,27 +22,20 @@ model of [Helbing et. al](http://arxiv.org/pdf/cond-mat/9805244.pdf). The implem
 - ROS with the visualization stack (currently tested on `hydro`, `indigo`, `kinetic` ). For `melodic`, see the branch `melodic-devel`
 - C++11 compiler and for `noetic`, see the branch `noetic-devel`.
 
+- ROS2 with the visualization stack (currently tested on `humble` )
+- C++14 compiler and for `humble`, see the branch `gz-humble-devel`(see the branch `humble-devel` for Gazebo Classic implementation).
+
 ## Installation
 
-The default version is now `noetic-devel`.
+The default version is now `gz-humble-devel`.
 
 ```
 cd [workspace]/src
 git clone https://github.com/srl-freiburg/pedsim_ros.git
-cd pedsim_ros
-catkin build  # or catkin_make
-```
-
-## Sample test
-
-```
-roslaunch pedsim_simulator simple_pedestrians.launch
+colcon build
 ```
 
 ## Usage instructions
-
-![rosgraph](https://raw.githubusercontent.com/CardiffUniversityComputationalRobotics/pedsim_ros/noetic-devel/docs/rosgraph.png)
-
 **Note:** currently `/pedbot` is not working.
 
 ### Simulate pedestrians
@@ -190,26 +183,26 @@ To start simulating people, the launch file `simulator.launch` in the package `p
 
   &emsp;Publishes transform of the robot_frame, if set to false, the transform has to be published manually.
 
-#### Publish agents transforms
-
-To have the transforms, these can be obtained running the `pedsim_frames_publisher.py` from package `pedsim_simulator` as follows:
-
-```xml
-<node pkg="pedsim_gazebo_plugin" type="spawn_pedsim_agents.py" name="spawn_pedsim_agents" output="screen" />
-```
-
 ### Spawn agents in gazebo
 
-To make social agents appear in gazebo and move around, some other steps are required. First, run the `spawn_pedsim_agents.py` node from package `pedsim_gazebo_plugin` as follows:
+To make social agents appear in gazebo and move around, some other steps are required. First, run the `WorldGenerator.cpp` node from package `pedsim_gz_plugin` as follows:
 
 ```xml
-<node pkg="pedsim_gazebo_plugin" type="spawn_pedsim_agents.py" name="spawn_pedsim_agents" output="screen" />
+Node(
+    package="pedsim_gz_plugin",
+    executable="pedsim_world_generator",
+    name="pedsim_world_generator",
+    output="both",
+)
 ```
 
-Second, in the `*.world` file used, the following an Actor Poses plugin must be added as follows (check [empy_world.py](https://github.com/CardiffUniversityComputationalRobotics/pedsim_ros/blob/noetic-devel/pedsim_simulator/worlds/empty_default.world)):
+Second, in the `*.sdf` file used, the following an Actor Poses plugin must be added as follows (check [empy_world.py](https://github.com/CardiffUniversityComputationalRobotics/pedsim_ros/blob/gz-humble-devel/pedsim_gz_plugin/worlds/empty_world.sdf)):
 
 ```xml
-<plugin name="ActorPosesPlugin" filename="libActorPosesPlugin.so"></plugin>
+<plugin
+      filename="ActorPosesPlugin"
+      name="PedsimGazeboPlugin::ActorPosesPlugin">
+</plugin>
 ```
 
 ### Visualize pedestrians
@@ -246,6 +239,8 @@ The core `libpedsim` is licensed under LGPL. The ROS integration and extensions 
 - Sven Wehner
 - Omar Islas
 - Luigi Palmieri
+- Steven A. Silva
+- Samuel Millan-Norman
 
 The package is a **work in progress** mainly used in research prototyping. Pull requests and/or issues are highly encouraged.
 
