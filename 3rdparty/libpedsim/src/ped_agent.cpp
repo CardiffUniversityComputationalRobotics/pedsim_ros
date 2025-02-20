@@ -17,7 +17,8 @@ using namespace std;
 default_random_engine generator;
 
 /// Default Constructor
-Ped::Tagent::Tagent() {
+Ped::Tagent::Tagent()
+{
   static int staticid = 0;
   id = staticid++;
   p.x = 0;
@@ -34,10 +35,13 @@ Ped::Tagent::Tagent() {
   normal_distribution<double> distribution(1.34, 0.26);
   vmax = distribution(generator);
 
+  // used to calculate the resultant force
   forceFactorDesired = 1.0;
   forceFactorSocial = 2.1;
   forceFactorObstacle = 10.0;
   forceSigmaObstacle = 0.8;
+
+  follower = false;
 
   agentRadius = 0.35;
   relaxationTime = 0.5;
@@ -54,7 +58,8 @@ Ped::Tagent::~Tagent() {}
 /// \param   *s A valid Tscene initialized earlier.
 void Ped::Tagent::assignScene(Ped::Tscene *sceneIn) { scene = sceneIn; }
 
-void Ped::Tagent::removeAgentFromNeighbors(const Ped::Tagent *agentIn) {
+void Ped::Tagent::removeAgentFromNeighbors(const Ped::Tagent *agentIn)
+{
   // search agent in neighbors, and remove him
   set<const Ped::Tagent *>::iterator foundNeighbor = neighbors.find(agentIn);
   if (foundNeighbor != neighbors.end())
@@ -73,7 +78,8 @@ void Ped::Tagent::setVmax(double pvmax) { vmax = pvmax; }
 /// \param   px Position x
 /// \param   py Position y
 /// \param   pz Position z
-void Ped::Tagent::setPosition(double px, double py, double pz) {
+void Ped::Tagent::setPosition(double px, double py, double pz)
+{
   p.x = px;
   p.y = py;
   p.z = pz;
@@ -94,23 +100,39 @@ void Ped::Tagent::setForceFactorSocial(double f) { forceFactorSocial = f; }
 /// \param   f The factor
 void Ped::Tagent::setForceFactorObstacle(double f) { forceFactorObstacle = f; }
 
+/// Sets the factor by which the desired force is multiplied. Values between 0
+/// and about 10 do make sense.
+/// \param   f The factor
+void Ped::Tagent::setFollower(bool f) { follower = f; }
+
 /// Calculates the force between this agent and the next assigned waypoint.
 /// If the waypoint has been reached, the next waypoint in the list will be
 /// selected.
 /// \return  Tvector: the calculated force
-Ped::Tvector Ped::Tagent::desiredForce() {
+Ped::Tvector Ped::Tagent::desiredForce()
+{
+
   // get destination
   Twaypoint *waypoint = getCurrentWaypoint();
 
   // if there is no destination, don't move
-  if (waypoint == NULL) {
+  if (waypoint == NULL)
+  {
     desiredDirection = Ped::Tvector();
     Tvector antiMove = -v / relaxationTime;
     return antiMove;
   }
 
-  // compute force
-  Tvector force = waypoint->getForce(*this, &desiredDirection);
+  Tvector force;
+  if (follower)
+  {
+    force = waypoint->getFollowForce(*this, &desiredDirection);
+  }
+  else
+  {
+    // compute force
+    force = waypoint->getForce(*this, &desiredDirection);
+  }
 
   return force;
 }
@@ -123,7 +145,8 @@ Ped::Tvector Ped::Tagent::desiredForce() {
 /// 10000 agents) scenarios, this is just
 /// fine.
 /// \return  Tvector: the calculated force
-Ped::Tvector Ped::Tagent::socialForce() const {
+Ped::Tvector Ped::Tagent::socialForce() const
+{
   // define relative importance of position vs velocity vector
   // (set according to Moussaid-Helbing 2009)
   const double lambdaImportance = 2.0;
@@ -141,9 +164,10 @@ Ped::Tvector Ped::Tagent::socialForce() const {
   const double n_prime = 3;
 
   Tvector force;
-  for (const Ped::Tagent *other : neighbors) {
+  for (const Ped::Tagent *other : neighbors)
+  {
     // don't compute social force to yourself
-    if (other->id == id)
+    if (other->id == id || (other->id == 0 && follower))
       continue;
 
     // compute difference between both agents' positions
@@ -190,18 +214,21 @@ Ped::Tvector Ped::Tagent::socialForce() const {
 /// scene.
 /// Iterates over all obstacles == O(N).
 /// \return  Tvector: the calculated force
-Ped::Tvector Ped::Tagent::obstacleForce() const {
+Ped::Tvector Ped::Tagent::obstacleForce() const
+{
   // obstacle which is closest only
   Ped::Tvector minDiff;
   double minDistanceSquared = INFINITY;
 
-  for (const Tobstacle *obstacle : scene->obstacles) {
+  for (const Tobstacle *obstacle : scene->obstacles)
+  {
     Ped::Tvector closestPoint = obstacle->closestPoint(p);
     Ped::Tvector diff = p - closestPoint;
     double distanceSquared = diff.lengthSquared(); // use squared distance to
     // avoid computing square
     // root
-    if (distanceSquared < minDistanceSquared) {
+    if (distanceSquared < minDistanceSquared)
+    {
       minDistanceSquared = distanceSquared;
       minDiff = diff;
     }
@@ -219,18 +246,30 @@ Ped::Tvector Ped::Tagent::obstacleForce() const {
 /// \return  Tvector: the calculated force
 /// \param   e is a vector defining the direction in which the agent wants to
 /// walk to.
-Ped::Tvector Ped::Tagent::myForce(Ped::Tvector e) const {
+Ped::Tvector Ped::Tagent::myForce(Ped::Tvector e) const
+{
   return Ped::Tvector();
 }
 
-void Ped::Tagent::computeForces() {
+void Ped::Tagent::computeForces()
+{
   // update neighbors
   // NOTE - have a config value for the neighbor range
   const double neighborhoodRange = 10.0;
   neighbors = scene->getNeighbors(p.x, p.y, neighborhoodRange);
+  Twaypoint *waypoint = getCurrentWaypoint();
 
   // update forces
-  desiredforce = desiredForce();
+  if (follower && !waypoint->isRobotClose(*this))
+  {
+    desiredforce.x = 0;
+    desiredforce.y = 0;
+  }
+  else
+  {
+    desiredforce = desiredForce();
+  }
+
   if (forceFactorSocial > 0)
     socialforce = socialForce();
   if (forceFactorObstacle > 0)
@@ -245,13 +284,17 @@ void Ped::Tagent::computeForces() {
 /// which is applied to the agents velocity, and then to its position.
 /// \param   stepSizeIn This tells the simulation how far the agent should
 /// proceed
-void Ped::Tagent::move(double stepSizeIn) {
+
+void Ped::Tagent::move(double stepSizeIn)
+{
+
   // sum of all forces --> acceleration
   a = forceFactorDesired * desiredforce + forceFactorSocial * socialforce +
       forceFactorObstacle * obstacleforce + myforce;
 
   // calculate the new velocity
-  if (getTeleop() == false) {
+  if (getTeleop() == false)
+  {
     v = v + stepSizeIn * a;
   }
 

@@ -41,6 +41,7 @@
 #include <pedsim_simulator/waypointplanner/individualwaypointplanner.hpp>
 #include <pedsim_simulator/waypointplanner/queueingplanner.hpp>
 #include <pedsim_simulator/waypointplanner/shoppingplanner.hpp>
+#include <string.h>
 
 AgentStateMachine::AgentStateMachine(Agent *agentIn)
 {
@@ -161,7 +162,7 @@ void AgentStateMachine::doStateTransition()
   }
 
   // → operate on waypoints/destinations
-  if ((state == StateNone) || agent->needNewDestination())
+  if ((state == StateNone) || agent->needNewDestination() || agent->hasFollowFrame())
   {
     Ped::Twaypoint *destination = agent->updateDestination();
     Waypoint *waypoint = dynamic_cast<Waypoint *>(destination);

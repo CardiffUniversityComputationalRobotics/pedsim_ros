@@ -85,6 +85,7 @@ public:
 
   Ped::Twaypoint *getCurrentDestination() const;
   bool needNewDestination() const;
+  bool hasFollowFrame() const;
 
   // → group
   bool isInGroup() const;

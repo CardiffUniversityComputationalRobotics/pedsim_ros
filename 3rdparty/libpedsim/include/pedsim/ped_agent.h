@@ -89,6 +89,7 @@ class LIBEXPORT Tagent {
   virtual void setForceFactorDesired(double f);
   virtual void setForceFactorSocial(double f);
   virtual void setForceFactorObstacle(double f);
+  virtual void setFollower(bool f);
 
   void assignScene(Tscene* sceneIn);
   void removeAgentFromNeighbors(const Tagent* agentIn);
@@ -103,6 +104,7 @@ class LIBEXPORT Tagent {
   double agentRadius;
   double relaxationTime;
   bool teleop;
+  bool follower;
 
   double forceFactorDesired;
   double forceFactorSocial;

@@ -40,7 +40,6 @@
 #include <tf2_ros/transform_listener.h>
 #include "geometry_msgs/msg/transform_stamped.hpp"
 
-
 Agent::Agent()
 {
   // initialize
@@ -72,7 +71,7 @@ Agent::Agent()
   auto clock = std::make_shared<rclcpp::Clock>(RCL_ROS_TIME);
   tf_buffer_ =
       std::make_unique<tf2_ros::Buffer>(clock);
-    tf_listener_ =
+  tf_listener_ =
       std::make_shared<tf2_ros::TransformListener>(*tf_buffer_);
 }
 
@@ -173,7 +172,7 @@ Ped::Twaypoint *Agent::updateDestination()
   // assign new destination
   try
   {
-    if (!destinations.isEmpty())
+    if (!destinations.isEmpty() && !hasFollowFrame())
     {
       if (currentDestination != nullptr)
       {
@@ -196,24 +195,23 @@ Ped::Twaypoint *Agent::updateDestination()
       }
       // currentDestination = destinations.first();
     }
-    else if (followFrame != "")
+    else if (hasFollowFrame())
     {
-     
-      
-
       // ros::Time now = ros::Time::now();
       geometry_msgs::msg::TransformStamped tfTransform;
-      
-      try {
-          tfTransform = tf_buffer_->lookupTransform(
+
+      try
+      {
+        tfTransform = tf_buffer_->lookupTransform(
             "odom", followFrame.toStdString(),
             tf2::TimePointZero, tf2::durationFromSec(3.0));
-        } catch (const tf2::TransformException &ex) {
-          RCLCPP_INFO_STREAM(
+      }
+      catch (const tf2::TransformException &ex)
+      {
+        RCLCPP_INFO_STREAM(
             rclcpp::get_logger(""), "Could not transform " << followFrame.toStdString() << " to odom: " << ex.what());
-          return nullptr;
-        }
-      
+        return nullptr;
+      }
 
       const QString id = "followframe";
       const double x = tfTransform.transform.translation.x;
@@ -222,8 +220,8 @@ Ped::Twaypoint *Agent::updateDestination()
       // TODO - make the setting of waypoint behavior optional,
       // and default to SIMPLE.
 
-      RCLCPP_INFO_STREAM(rclcpp::get_logger(""), "x is [" << x << "]");
-      RCLCPP_INFO_STREAM(rclcpp::get_logger(""), "y is [" << y << "]");
+      // RCLCPP_INFO_STREAM(rclcpp::get_logger(""), "x is [" << x << "]");
+      // RCLCPP_INFO_STREAM(rclcpp::get_logger(""), "y is [" << y << "]");
       int b = 0;
       simpleCounter += 1;
 
@@ -232,8 +230,8 @@ Ped::Twaypoint *Agent::updateDestination()
         b = 2;
       }
 
-      RCLCPP_INFO_STREAM(rclcpp::get_logger(""), "simple counter [" << simpleCounter << "]");
-      RCLCPP_INFO_STREAM(rclcpp::get_logger(""), "b [" << b << "]");
+      // RCLCPP_INFO_STREAM(rclcpp::get_logger(""), "simple counter [" << simpleCounter << "]");
+      // RCLCPP_INFO_STREAM(rclcpp::get_logger(""), "b [" << b << "]");
 
       AreaWaypoint *w = new AreaWaypoint(id, x, y, r);
       w->setBehavior(static_cast<Ped::Twaypoint::Behavior>(b));
@@ -316,6 +314,8 @@ void Agent::move(double h)
     }
     else
     {
+
+      Ped::Tagent::setFollower(hasFollowFrame());
       Ped::Tagent::move(h);
     }
   }
@@ -363,6 +363,11 @@ bool Agent::needNewDestination() const
     // ask waypoint planner
     return waypointplanner->hasCompletedDestination();
   }
+}
+
+bool Agent::hasFollowFrame() const
+{
+  return followFrame != "";
 }
 
 Ped::Twaypoint *Agent::getCurrentWaypoint() const
@@ -471,7 +476,6 @@ void Agent::setFollowFrame(QString followFrameIn)
 {
   followFrame = followFrameIn;
 }
-
 
 void Agent::setStaticAgent(bool staticAgentIn)
 {

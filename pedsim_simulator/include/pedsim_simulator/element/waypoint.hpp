@@ -35,7 +35,8 @@
 #include <pedsim/ped_waypoint.h>
 #include <pedsim_simulator/element/scenarioelement.hpp>
 
-class Waypoint : public ScenarioElement, public Ped::Twaypoint {
+class Waypoint : public ScenarioElement, public Ped::Twaypoint
+{
   Q_OBJECT
 
 public:
