@@ -43,6 +43,8 @@
 #include "rclcpp/rclcpp.hpp"
 #include <QGraphicsRectItem> // TODO -remove qgraphics dependencies
 #endif
+#include "rclcpp/rclcpp.hpp"
+#include "std_msgs/msg/bool.hpp"
 
 // Forward Declarations
 class AgentGroup;
@@ -191,7 +193,8 @@ protected:
 
   uint16_t frozenDiffTime;
 
-  // rclcpp::Node::SharedPtr node;
+  static rclcpp::Node::SharedPtr ros_node_;
+  static rclcpp::Publisher<std_msgs::msg::Bool>::SharedPtr guidance_broken_pub_;
   // transform variable
   std::unique_ptr<tf2_ros::Buffer> tf_buffer_;
   std::shared_ptr<tf2_ros::TransformListener> tf_listener_;

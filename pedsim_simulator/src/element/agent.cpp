@@ -40,6 +40,9 @@
 #include <tf2_ros/transform_listener.h>
 #include "geometry_msgs/msg/transform_stamped.hpp"
 
+rclcpp::Node::SharedPtr Agent::ros_node_ = nullptr;
+rclcpp::Publisher<std_msgs::msg::Bool>::SharedPtr Agent::guidance_broken_pub_ = nullptr;
+
 Agent::Agent()
 {
   // initialize
@@ -73,6 +76,12 @@ Agent::Agent()
       std::make_unique<tf2_ros::Buffer>(clock);
   tf_listener_ =
       std::make_shared<tf2_ros::TransformListener>(*tf_buffer_);
+  if (!ros_node_)
+  {
+    ros_node_ = rclcpp::Node::make_shared("pedsim_agent_node");
+    guidance_broken_pub_ = ros_node_->create_publisher<std_msgs::msg::Bool>(
+        "/guidance_connection_broken", 10);
+  }
 }
 
 Agent::~Agent()
@@ -317,14 +326,20 @@ void Agent::move(double h)
 
       Ped::Tagent::setFollower(hasFollowFrame());
       Ped::Tagent::move(h);
+      if (this->follower && this->guidanceBroken)
+      {
+        std_msgs::msg::Bool msg;
+        msg.data = true;
+        guidance_broken_pub_->publish(msg);
+      }
     }
   }
 
   if (getType() == Ped::Tagent::ELDER)
   {
     // Old people slow!
-    Ped::Tagent::setVmax(0.9);
-    Ped::Tagent::setForceFactorDesired(0.5);
+    Ped::Tagent::setVmax(1.4);
+    Ped::Tagent::setForceFactorDesired(1);
   }
 
   // inform users
