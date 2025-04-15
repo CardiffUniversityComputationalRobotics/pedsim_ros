@@ -264,6 +264,7 @@ void Ped::Tagent::computeForces()
   {
     desiredforce.x = 0;
     desiredforce.y = 0;
+    guidanceBroken = true;
   }
   else
   {

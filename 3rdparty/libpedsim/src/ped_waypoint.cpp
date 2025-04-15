@@ -66,7 +66,7 @@ bool Ped::Twaypoint::isRobotClose(const Ped::Tagent &agent, bool *reachedOut)
   Ped::Tvector diff = destination - agentPos;
   double dist = diff.length();
 
-  return dist <= 3.5;
+  return dist <= 3.6;
 }
 
 Ped::Tvector Ped::Twaypoint::getFollowForce(const Ped::Tagent &agent,
@@ -96,13 +96,13 @@ Ped::Tvector Ped::Twaypoint::getFollowForce(const Ped::Tagent &agent,
 
   double dampingCoef = 0.3;
 
-  if (dist >= 1.5 && dist <= 3)
+  if (dist >= 1.2 && dist <= 1.5)
   {
     force = -dampingCoef * agent.getVelocity();
   }
   else
   {
-    force = (desiredDirection * (-1) * 0.7 * (2.5 - dist)) - (dampingCoef * agent.getVelocity());
+    force = (desiredDirection * (-1) * 0.7 * (1.2 - dist)) - (dampingCoef * agent.getVelocity());
   }
 
   if (desiredDirectionOut != NULL)
