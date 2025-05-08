@@ -28,7 +28,6 @@ namespace pedsim
   PedsimTF2::PedsimTF2(const std::string &name) : Node(name), states_()
   {
 
-    this->set_parameter(rclcpp::Parameter("use_sim_time", true));
     sub_ = create_subscription<pedsim_msgs::msg::AgentStates>(
         "pedsim_simulator/simulated_agents", rclcpp::SensorDataQoS(),
         std::bind(&PedsimTF2::agentsCallback, this, std::placeholders::_1));
@@ -44,6 +43,7 @@ namespace pedsim
   bool PedsimTF2::getTFfromAgent(pedsim_msgs::msg::AgentState actor,
                                  TransformStamped &tf)
   {
+    tf.header = actor.header;
     double theta = std::atan2(actor.twist.linear.y, actor.twist.linear.x);
     tf2::Quaternion qt;
     qt.setRPY(0.0, 0.0, theta);
@@ -52,6 +52,7 @@ namespace pedsim
     tf.transform.translation.y = actor.pose.position.y;
     tf.transform.translation.z = actor.pose.position.z;
     tf.transform.rotation = tf2::toMsg(qt);
+
     if (std::isnan(theta) || std::isnan(tf.transform.translation.x) ||
         std::isnan(tf.transform.translation.y) ||
         std::isnan(tf.transform.translation.z))
@@ -73,8 +74,6 @@ namespace pedsim
           TransformStamped agent_tf;
           if (getTFfromAgent(actor, agent_tf))
           {
-            agent_tf.header.frame_id = "map";
-            agent_tf.header.stamp = this->get_clock()->now();
             agent_tf.child_frame_id = "agent_" + std::to_string(actor.id);
             tf_broadcaster_->sendTransform(agent_tf);
           }

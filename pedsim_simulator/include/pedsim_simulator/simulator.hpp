@@ -110,6 +110,7 @@ private:
 
   bool paused_;
   rclcpp::TimerBase::SharedPtr spawn_timer_;
+  rclcpp::TimerBase::SharedPtr sim_iter_timer_;
 
   // publishers
   rclcpp::Publisher<LineObstacles>::SharedPtr pub_obstacles_;
@@ -131,7 +132,7 @@ private:
   inline std::string
   agentStateToActivity(const AgentStateMachine::AgentState &state) const;
 
-  inline std_msgs::msg::Header createMsgHeader() const;
+  inline std_msgs::msg::Header createMsgHeader();
 
   // Parameters
   string odom_frame_id;

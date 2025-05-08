@@ -45,11 +45,13 @@ Simulator::Simulator() : Node("pedsim_simulator")
 
   this->initializeParams();
   this->initializeSimulation();
-  this->runSimulation();
 }
 
 void Simulator::initializeParams()
 {
+
+  // since this is a simulator, always using sim time
+  this->set_parameter(rclcpp::Parameter("use_sim_time", true));
 
   // load additional parameters
   this->declare_parameter("odom_frame_id", "odom");
@@ -151,42 +153,39 @@ bool Simulator::initializeSimulation()
 
   spawn_timer_ =
       create_wall_timer(1000ms, std::bind(&Simulator::spawnCallback, this));
+
+  sim_iter_timer_ = create_wall_timer(std::chrono::duration<double>(1 / update_rate), std::bind(&Simulator::runSimulation, this));
   return true;
 }
 
 void Simulator::runSimulation()
 {
-  rclcpp::Rate r(update_rate);
-  while (rclcpp::ok())
-  {
-    if (!robot_)
-    {
-      // setup the robot
-      for (Agent *agent : SCENE.getAgents())
-      {
-        agent->setForceFactorSocial(forceSocial);
-        if (agent->getType() == Ped::Tagent::ROBOT)
-        {
-          robot_ = agent;
-          agent->SetRadius(robot_radius);
-          last_robot_orientation_ =
-              poseFrom2DVelocity(robot_->getvx(), robot_->getvy());
-        }
-        else
-          agent->SetRadius(agent_radius);
-      }
-    }
-    if (!paused_)
-    {
-      updateRobotPositionFromTF();
-      SCENE.moveAllAgents();
-      publishAgents();
-      publishGroups();
-      publishRobotPosition();
-      publishObstacles(); // TODO - no need to do this all the time.
-    }
 
-    r.sleep();
+  if (!robot_)
+  {
+    // setup the robot
+    for (Agent *agent : SCENE.getAgents())
+    {
+      agent->setForceFactorSocial(forceSocial);
+      if (agent->getType() == Ped::Tagent::ROBOT)
+      {
+        robot_ = agent;
+        agent->SetRadius(robot_radius);
+        last_robot_orientation_ =
+            poseFrom2DVelocity(robot_->getvx(), robot_->getvy());
+      }
+      else
+        agent->SetRadius(agent_radius);
+    }
+  }
+  if (!paused_)
+  {
+    updateRobotPositionFromTF();
+    SCENE.moveAllAgents();
+    publishAgents();
+    publishGroups();
+    publishRobotPosition();
+    publishObstacles(); // TODO - no need to do this all the time.
   }
 }
 
@@ -459,10 +458,10 @@ std::string Simulator::agentStateToActivity(
   return activity;
 }
 
-std_msgs::msg::Header Simulator::createMsgHeader() const
+std_msgs::msg::Header Simulator::createMsgHeader()
 {
   std_msgs::msg::Header msg_header;
-  msg_header.stamp = rclcpp::Clock().now();
+  msg_header.stamp = this->get_clock()->now();
   msg_header.frame_id = odom_frame_id;
   return msg_header;
 }
