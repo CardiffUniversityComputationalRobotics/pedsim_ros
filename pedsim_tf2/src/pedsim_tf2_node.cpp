@@ -44,13 +44,14 @@ namespace pedsim
                                  TransformStamped &tf)
   {
     tf.header = actor.header;
+    double theta;
     if (actor.social_state == "static")
     {
       tf.transform.rotation = actor.pose.orientation;
     }
     else
     {
-      double theta = std::atan2(actor.twist.linear.y, actor.twist.linear.x);
+      theta = std::atan2(actor.twist.linear.y, actor.twist.linear.x);
       tf2::Quaternion qt;
       qt.setRPY(0.0, 0.0, theta);
       qt.normalize();
