@@ -448,6 +448,9 @@ std::string Simulator::agentStateToActivity(
   case AgentStateMachine::AgentState::StateFrozen:
     activity = AgentState::TYPE_FROZEN;
     break;
+  case AgentStateMachine::AgentState::StateStatic:
+    activity = AgentState::TYPE_STATIC;
+    break;
   case AgentStateMachine::AgentState::StateShopping:
     break;
   case AgentStateMachine::AgentState::StateNone:

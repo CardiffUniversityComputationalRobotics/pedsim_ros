@@ -76,6 +76,14 @@ void AgentStateMachine::loseAttraction()
 
 void AgentStateMachine::doStateTransition()
 {
+
+  // if agent agent is static, dont do any transition
+  if (agent->getIsStatic())
+  {
+    activateState(StateStatic);
+    return;
+  }
+
   // determine new state
 
   if (CONFIG.frozenAgentsDetection)
@@ -95,6 +103,7 @@ void AgentStateMachine::doStateTransition()
       }
     }
   }
+
   // → randomly get attracted by attractions
   if ((state != StateShopping) && (state != StateQueueing))
   {
@@ -202,6 +211,9 @@ void AgentStateMachine::activateState(AgentState stateIn)
   switch (state)
   {
   case StateNone:
+    agent->setWaypointPlanner(nullptr);
+    break;
+  case StateStatic:
     agent->setWaypointPlanner(nullptr);
     break;
   case StateWaiting:

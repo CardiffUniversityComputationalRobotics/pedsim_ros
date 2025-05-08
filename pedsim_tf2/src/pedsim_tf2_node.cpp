@@ -44,14 +44,22 @@ namespace pedsim
                                  TransformStamped &tf)
   {
     tf.header = actor.header;
-    double theta = std::atan2(actor.twist.linear.y, actor.twist.linear.x);
-    tf2::Quaternion qt;
-    qt.setRPY(0.0, 0.0, theta);
-    qt.normalize();
+    if (actor.social_state == "static")
+    {
+      tf.transform.rotation = actor.pose.orientation;
+    }
+    else
+    {
+      double theta = std::atan2(actor.twist.linear.y, actor.twist.linear.x);
+      tf2::Quaternion qt;
+      qt.setRPY(0.0, 0.0, theta);
+      qt.normalize();
+      tf.transform.rotation = tf2::toMsg(qt);
+    }
+
     tf.transform.translation.x = actor.pose.position.x;
     tf.transform.translation.y = actor.pose.position.y;
     tf.transform.translation.z = actor.pose.position.z;
-    tf.transform.rotation = tf2::toMsg(qt);
 
     if (std::isnan(theta) || std::isnan(tf.transform.translation.x) ||
         std::isnan(tf.transform.translation.y) ||

@@ -58,7 +58,8 @@ public:
     StateWalking = 3,
     StateGroupWalking = 4,
     StateShopping = 5,
-    StateFrozen = 6
+    StateFrozen = 6,
+    StateStatic = 7
   } AgentState;
 
   // Constructor and Destructor
