@@ -46,6 +46,7 @@ AgentCluster::AgentCluster(double xIn, double yIn, int countIn)
   agentType = Ped::Tagent::ADULT;
   shallCreateGroups = true;
   isRandom = 0;
+  isSingleGroup = 0;
   followFrame = "";
   isStaticAgent = 0;
   orientation = 0;
@@ -77,6 +78,7 @@ QList<Agent *> AgentCluster::dissolve()
     a->setPosition(randomizedX, randomizedY);
     a->setType(agentType);
     a->setRandom(isRandom);
+    a->setSingleGroupe(isSingleGroup);
     a->setFollowFrame(followFrame);
     a->setStaticAgent(isStaticAgent);
     a->setOrientation(orientation);
@@ -90,6 +92,11 @@ QList<Agent *> AgentCluster::dissolve()
 
     // add agent to the return list
     agents.append(a);
+
+    // RCLCPP_INFO(rclcpp::get_logger("pedsim"),
+    //         "Cluster %d spawned %d agents; shallCreateGroups=%s",
+    //         getId(), agents.size(), getShallCreateGroups() ? "true" : "false");
+
   }
 
   return agents;
@@ -228,6 +235,9 @@ QString AgentCluster::toString() const
 void AgentCluster::setRandom(bool randomIn)
 {
   isRandom = randomIn;
+}
+void AgentCluster::setSingleGroupe(bool singleGroupIn){
+  isSingleGroup = singleGroupIn;
 }
 void AgentCluster::setFollowFrame(QString followFrameIn)
 {

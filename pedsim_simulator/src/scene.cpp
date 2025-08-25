@@ -285,11 +285,33 @@ void Scene::dissolveClusters()
   {
     QList<Agent *> newAgents = cluster->dissolve();
 
+    bool isGroupFollower = false;
+    bool isSingleGroup = false;
+    Agent* first = newAgents.value(0, nullptr);  // safe: returns nullptr if empty
+    if (first) {
+      isGroupFollower = first->hasFollowFrame();
+      isSingleGroup = first->getSingleGroup();
+    }
+   
+  QList<AgentGroup *> newGroups;
+  //if it is a follow group, all the people from the cluster go to the same group
+  if (isGroupFollower || isSingleGroup){
+        AgentGroup *currentGroup = new AgentGroup();
+        for (Agent *a : newAgents)
+        {
+          currentGroup->addMember(a);
+        }
+        newGroups.append(currentGroup);
+      }
     // divide agents into groups
-    QList<AgentGroup *> newGroups = AgentGroup::divideAgents(newAgents);
+    
+   else{
+
+    newGroups = AgentGroup::divideAgents(newAgents);
+   }
 
     // apply group forces
-    for (AgentGroup *currentGroup : newGroups)
+for (AgentGroup *currentGroup : newGroups)
     {
       if (currentGroup->memberCount() == 1)
       {

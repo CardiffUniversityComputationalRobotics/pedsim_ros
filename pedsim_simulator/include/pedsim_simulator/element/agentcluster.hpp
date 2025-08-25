@@ -78,6 +78,7 @@ public:
   void setDistributionWidth(double xIn);
   void setDistributionHeight(double yIn);
   void setRandom(bool randomIn);
+  void setSingleGroupe(bool singleGroupIn);
   void setFollowFrame(QString followFrameIn);
   void setStaticAgent(bool staticAgentIn);
   void setOrientation(double orientationIn);
@@ -98,6 +99,7 @@ protected:
   bool shallCreateGroups;
   QList<Waypoint *> waypoints;
   bool isRandom;
+  bool isSingleGroup;
   QString followFrame;
   bool isStaticAgent;
   double orientation;

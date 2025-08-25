@@ -59,6 +59,7 @@ Agent::Agent()
   group = nullptr;
   // random option
   isRandom = 0;
+  isSingleGroup = 0;
 
   // static agents option
   isStaticAgent = 0;
@@ -141,6 +142,8 @@ Ped::Tvector Agent::myForce(Ped::Tvector desired) const
   Ped::Tvector forceValue;
   foreach (Force *force, forces)
   {
+    
+    // const QString name = force->getName();
     // skip disabled forces
     if (disabledForces.contains(force->getName()))
     {
@@ -151,6 +154,13 @@ Ped::Tvector Agent::myForce(Ped::Tvector desired) const
 
     // add force to the total force
     Ped::Tvector currentForce = force->getForce(desired);
+
+    // if (name.startsWith("Group")) {
+    //   RCLCPP_INFO(rclcpp::get_logger("pedsim"),
+    //     "[myForce] agent %d %s -> (%.4f, %.4f)",
+    //     this->getId(), name.toStdString().c_str(), currentForce.x, currentForce.y);
+    // }
+
     // → sanity checks
     if (!currentForce.isValid())
     {
@@ -165,6 +175,9 @@ Ped::Tvector Agent::myForce(Ped::Tvector desired) const
                                 currentForce.y);
   }
 
+  // RCLCPP_INFO(rclcpp::get_logger("pedsim"),
+  //   "[myForce] agent %d SUM -> (%.4f, %.4f)",
+  //   this->getId(), forceValue.x, forceValue.y);
   // inform users
   emit myForceChanged(forceValue.x, forceValue.y);
 
@@ -385,6 +398,10 @@ bool Agent::hasFollowFrame() const
   return followFrame != "";
 }
 
+bool Agent::getSingleGroup() const{
+  return isSingleGroup;
+}
+
 Ped::Twaypoint *Agent::getCurrentWaypoint() const
 {
   // sanity checks
@@ -484,6 +501,11 @@ void Agent::setType(Ped::Tagent::AgentType typeIn)
 void Agent::setRandom(bool randomIn)
 {
   isRandom = randomIn;
+}
+
+void Agent::setSingleGroupe(bool singleGroupIn)
+{
+  isSingleGroup = singleGroupIn;
 }
 
 // follow method so agents follow an specific frame in ROS

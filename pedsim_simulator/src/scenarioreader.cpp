@@ -160,6 +160,7 @@ void ScenarioReader::processData(double obstacleOffsetX, double obstacleOffsetY)
       const double dy = elementAttributes.value("dy").toString().toDouble();
       const int type = elementAttributes.value("type").toString().toInt();
       const bool random = elementAttributes.value("random").toString().toInt();
+      const bool singleGroup = elementAttributes.value("singlegroup").toString().toInt();
       const bool staticAgent = elementAttributes.value("staticagent").toString().toInt();
       const double orientation_degree = elementAttributes.value("orientation").toString().toDouble();
       const double orientation = (orientation_degree / 180) * M_PI;
@@ -171,6 +172,7 @@ void ScenarioReader::processData(double obstacleOffsetX, double obstacleOffsetY)
       /// and other force parameters to realize different behaviours
       agentCluster->setType(static_cast<Ped::Tagent::AgentType>(type));
       agentCluster->setRandom(random);
+      agentCluster->setSingleGroupe(singleGroup);
       agentCluster->setStaticAgent(staticAgent);
       agentCluster->setOrientation(orientation);
       agentCluster->setFollowFrame(followFrame);

@@ -88,6 +88,7 @@ public:
   Ped::Twaypoint *getCurrentDestination() const;
   bool needNewDestination() const;
   bool hasFollowFrame() const;
+  bool getSingleGroup() const;
 
   // → group
   bool isInGroup() const;
@@ -134,6 +135,7 @@ public:
   void setY(double yIn);
   void setType(Ped::Tagent::AgentType typeIn);
   void setRandom(bool randomIn);
+  void setSingleGroupe(bool singleGroupIn);
   void setFollowFrame(QString followFrameIn);
   void setStaticAgent(bool staticAgentIn);
   void setOrientation(double orientationIn);
@@ -168,6 +170,7 @@ protected:
 
   // → random waypoints
   bool isRandom;
+  bool isSingleGroup;
   // → follow frame option
   QString followFrame;
 
