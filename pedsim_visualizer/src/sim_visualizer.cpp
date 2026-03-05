@@ -59,17 +59,25 @@ void SimVisualizer::run() {
 // callbacks.
 void SimVisualizer::agentStatesCallBack(
     const pedsim_msgs::msg::AgentStates::SharedPtr agents) {
-  q_people_.emplace(agents);
+  while (q_people_.size() > 1)
+    q_people_.pop();
+  q_people_.push(agents);
 }
 
 void SimVisualizer::agentGroupsCallBack(
     const pedsim_msgs::msg::AgentGroups::SharedPtr groups) {
-  q_groups_.emplace(groups);
+  while (q_groups_.size() > 1)
+    q_groups_.pop();
+  q_groups_.push(groups);
 }
 
 void SimVisualizer::obstaclesCallBack(
     const pedsim_msgs::msg::LineObstacles::SharedPtr obstacles) {
-  q_obstacles_.emplace(obstacles);
+  if (walls_published_)
+    return;
+  while (!q_obstacles_.empty())
+    q_obstacles_.pop();
+  q_obstacles_.push(obstacles);
 }
 
 /// publishers
@@ -147,6 +155,7 @@ void SimVisualizer::publishObstacleVisuals() {
   }
 
   const auto current_obstacles = q_obstacles_.front();
+  q_obstacles_.pop();
   visualization_msgs::msg::Marker walls_marker;
   walls_marker.header.frame_id = frame_id_;
   walls_marker.header.stamp = now();
@@ -174,6 +183,7 @@ void SimVisualizer::publishObstacleVisuals() {
   }
   pub_obstacles_visuals_->publish(walls_marker);
   walls_published_ = true;
+  sub_obstacles_.reset();
 }
 
 void SimVisualizer::setupPublishersAndSubscribers() {
