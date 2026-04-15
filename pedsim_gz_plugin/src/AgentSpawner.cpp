@@ -1,5 +1,5 @@
 
-#include "pedsim_gz_plugin/WorldGenerator.h"
+#include "pedsim_gz_plugin/AgentSpawner.h"
 
 #include <array>
 #include <functional>
@@ -18,21 +18,21 @@ namespace PedsimGazeboPlugin
 
     using std::placeholders::_1;
 
-    PedSimAddActors::PedSimAddActors()
+    AgentSpawner::AgentSpawner()
         : Node("agent_spawner")
     {
         world_name_ = this->declare_parameter<std::string>("world_name", "default");
         auto qos = rclcpp::SensorDataQoS();
         subscription_ = this->create_subscription<pedsim_msgs::msg::AgentStates>(
             "/pedsim_simulator/simulated_agents", qos,
-            std::bind(&PedSimAddActors::actor_poses_callback, this, std::placeholders::_1));
+            std::bind(&AgentSpawner::actor_poses_callback, this, std::placeholders::_1));
     }
 
-    PedSimAddActors::~PedSimAddActors()
+    AgentSpawner::~AgentSpawner()
     {
     }
 
-    void PedSimAddActors::spawn_pedsim(pedsim_msgs::msg::AgentStates::SharedPtr agents_)
+    void AgentSpawner::spawn_pedsim(pedsim_msgs::msg::AgentStates::SharedPtr agents_)
     {
         if (shutdown_requested_)
         {
@@ -107,14 +107,14 @@ namespace PedsimGazeboPlugin
 
         RCLCPP_INFO(
             this->get_logger(),
-            "Spawned all %zu PedSim actors in world '%s'. Shutting down the world generator node.",
+            "Spawned all %zu PedSim actors in world '%s'. Shutting down the agent spawner node.",
             agents_->agent_states.size(),
             world_name_.c_str());
 
         rclcpp::shutdown();
     }
 
-    std::string PedSimAddActors::generate_model_sdf(const std::string &agentName_)
+    std::string AgentSpawner::generate_model_sdf(const std::string &agentName_)
     {
         // Pick a deterministic mesh so agents stay visually stable across runs.
         const std::array<std::string, 5> animation_files = {
@@ -166,7 +166,7 @@ namespace PedsimGazeboPlugin
         return std::string(printer.CStr());
     }
 
-    bool PedSimAddActors::spawn_model(const std::string &agentName, const std::string &agentSDF, const gz::msgs::Pose &agentPose)
+    bool AgentSpawner::spawn_model(const std::string &agentName, const std::string &agentSDF, const gz::msgs::Pose &agentPose)
     {
         gz::msgs::EntityFactory req;
         gz::msgs::Boolean res;
@@ -198,7 +198,7 @@ namespace PedsimGazeboPlugin
         return false;
     }
 
-    void PedSimAddActors::actor_poses_callback(const pedsim_msgs::msg::AgentStates::SharedPtr actors)
+    void AgentSpawner::actor_poses_callback(const pedsim_msgs::msg::AgentStates::SharedPtr actors)
     {
         spawn_pedsim(actors);
     }
@@ -207,7 +207,7 @@ namespace PedsimGazeboPlugin
 int main(int argc, char **argv)
 {
     rclcpp::init(argc, argv);
-    auto node = std::make_shared<PedsimGazeboPlugin::PedSimAddActors>();
+    auto node = std::make_shared<PedsimGazeboPlugin::AgentSpawner>();
     rclcpp::spin(node);
     if (rclcpp::ok())
     {

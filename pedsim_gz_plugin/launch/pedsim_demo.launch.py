@@ -66,8 +66,8 @@ def generate_launch_description():
         actions=[ 
             Node(
                 package="pedsim_gz_plugin",
-                executable="pedsim_world_generator",
-                name="pedsim_world_generator",
+                executable="agent_spawner",
+                name="agent_spawner",
                 output="both",
             )
         ]
