@@ -1,6 +1,9 @@
 #ifndef GAZEBO_PLUGINS_PEDSIMADDACTOR_HH_
 #define GAZEBO_PLUGINS_PEDSIMADDACTOR_HH_
 
+#include <string>
+#include <unordered_set>
+
 // Gazebo Sim
 #include <rclcpp/rclcpp.hpp>
 #include <ament_index_cpp/get_package_share_directory.hpp>

@@ -1,10 +1,21 @@
 
 #include "pedsim_gz_plugin/WorldGenerator.h"
 
+#include <array>
+#include <functional>
+
 using namespace tinyxml2;
 
-namespace PedsimGazeboPlugin {
-    using namespace std::chrono_literals;
+namespace PedsimGazeboPlugin
+{
+    namespace
+    {
+        std::string make_file_uri(const std::string &absolute_path)
+        {
+            return "file://" + absolute_path;
+        }
+    }
+
     using std::placeholders::_1;
     using std::placeholders::_2;
 
@@ -58,28 +69,34 @@ namespace PedsimGazeboPlugin {
 
     std::string PedSimAddActors::generate_model_sdf(const std::string &agentName_)
     {
-        // Library of models
-        std::string skin_filename[] = {"walk.dae",       "walk-green.dae",    "walk-blue.dae",
-                                    "walk-red.dae",    "stand.dae" };
-        std::string animation_filename[] = {"walk.dae",       "walk-green.dae",    "walk-blue.dae",
-                                    "walk-red.dae",    "stand.dae" };
+        // Pick a deterministic mesh so agents stay visually stable across runs.
+        const std::array<std::string, 5> animation_files = {
+            "walk.dae",
+            "walk-green.dae",
+            "walk-blue.dae",
+            "walk-red.dae", "stand.dae"};
+
         // Get the path to the media folder within the ROS2 package
         std::string package_share_directory = ament_index_cpp::get_package_share_directory("pedsim_gz_plugin");
         std::string models_path = package_share_directory + "/models/";
-
+        // const std::string &mesh_file =
+        //     animation_files[std::hash<std::string>{}(agentName_) % animation_files.size()];
+        const std::string &mesh_file =
+            animation_files[4];
+        const std::string mesh_uri = make_file_uri(models_path + mesh_file);
 
         XMLDocument doc;
         XMLElement *sdfElement = doc.NewElement("sdf");
         sdfElement->SetAttribute("version", "1.6");
         doc.InsertFirstChild(sdfElement);
-        
+
         // Actor
         XMLElement *actorElement = doc.NewElement("actor");
         actorElement->SetAttribute("name", agentName_.c_str());
         sdfElement->InsertEndChild(actorElement);
         XMLElement *skinElement = doc.NewElement("skin");
         XMLElement *skinFilenameElement = doc.NewElement("filename");
-        skinFilenameElement->SetText(("file:/" + models_path + skin_filename[4]).c_str());
+        skinFilenameElement->SetText(mesh_uri.c_str());
         skinElement->InsertEndChild(skinFilenameElement);
         XMLElement *skinScaleElement = doc.NewElement("scale");
         skinScaleElement->SetText("1.0");
@@ -90,7 +107,7 @@ namespace PedsimGazeboPlugin {
         XMLElement *animationElement1 = doc.NewElement("animation");
         animationElement1->SetAttribute("name", "walk");
         XMLElement *animationFilenameElement1 = doc.NewElement("filename");
-        animationFilenameElement1->SetText(("file:/" + models_path + animation_filename[4]).c_str());
+        animationFilenameElement1->SetText(mesh_uri.c_str());
         animationElement1->InsertEndChild(animationFilenameElement1);
         XMLElement *interpolateElement1 = doc.NewElement("interpolate_x");
         interpolateElement1->SetText("true");
