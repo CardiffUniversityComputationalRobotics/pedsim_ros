@@ -32,8 +32,6 @@ namespace PedsimGazeboPlugin
 
     public: rclcpp::Subscription<pedsim_msgs::msg::AgentStates>::SharedPtr subscription_;
 
-    private: std::thread rosQueueThread;
-
     private: std::shared_ptr<gz::transport::Node> gz_node_;
 
     private: void actor_poses_callback(const pedsim_msgs::msg::AgentStates::SharedPtr msg);
@@ -42,9 +40,13 @@ namespace PedsimGazeboPlugin
 
     private: std::string generate_model_sdf(const std::string &agentName_);
 
-    private: void spawn_model(const std::string &agentName, const std::string &agentSDF, const gz::msgs::Pose &agentPose);
+    private: bool spawn_model(const std::string &agentName, const std::string &agentSDF, const gz::msgs::Pose &agentPose);
 
-    private: bool spawnedAgents_ = false;
+    private: std::string world_name_;
+
+    private: std::unordered_set<std::string> spawned_agent_names_;
+
+    private: bool shutdown_requested_ = false;
   };
 }
 #endif

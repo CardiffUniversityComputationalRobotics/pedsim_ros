@@ -17,13 +17,14 @@ namespace PedsimGazeboPlugin
     }
 
     using std::placeholders::_1;
-    using std::placeholders::_2;
 
-    PedSimAddActors::PedSimAddActors() : Node("agent_spawner")
+    PedSimAddActors::PedSimAddActors()
+        : Node("agent_spawner")
     {
+        world_name_ = this->declare_parameter<std::string>("world_name", "default");
         auto qos = rclcpp::SensorDataQoS();
         subscription_ = this->create_subscription<pedsim_msgs::msg::AgentStates>(
-            "pedsim_simulator/simulated_agents", qos,
+            "/pedsim_simulator/simulated_agents", qos,
             std::bind(&PedSimAddActors::actor_poses_callback, this, std::placeholders::_1));
     }
 
@@ -32,39 +33,85 @@ namespace PedsimGazeboPlugin
     }
 
     void PedSimAddActors::spawn_pedsim(pedsim_msgs::msg::AgentStates::SharedPtr agents_)
-    { 
-        if (!spawnedAgents_)
+    {
+        if (shutdown_requested_)
+        {
+            return;
+        }
+
+        if (!agents_ || agents_->agent_states.empty())
+        {
+            RCLCPP_DEBUG(this->get_logger(), "Waiting for a non-empty PedSim agent list before spawning actors.");
+            return;
+        }
+
+        if (!gz_node_)
         {
             gz_node_ = std::make_shared<gz::transport::Node>();
-
-            // Spawn multiple models with different positions
-            for (size_t idx = 0; idx < agents_->agent_states.size(); ++idx)
-            {
-                auto dataAgent_ = agents_->agent_states[idx];
-                std::string agentName = "agent_" + std::to_string(dataAgent_.id);
-
-                // Generate sdf file of agent
-                std::string agentSDF = generate_model_sdf(agentName);
-
-                // Set positions of agent
-                gz::msgs::Pose agentPose;
-                auto agentPosition = agentPose.mutable_position();
-                agentPosition->set_x(dataAgent_.pose.position.x);
-                agentPosition->set_y(dataAgent_.pose.position.y);
-                agentPosition->set_z(dataAgent_.pose.position.z);
-
-                auto agentOrientation = agentPose.mutable_orientation();
-                agentOrientation->set_x(dataAgent_.pose.orientation.x);
-                agentOrientation->set_y(dataAgent_.pose.orientation.y);
-                agentOrientation->set_z(dataAgent_.pose.orientation.z);
-                agentOrientation->set_w(dataAgent_.pose.orientation.w);
-
-                // Add model to world
-                spawn_model(agentName, agentSDF, agentPose);
-                std::chrono::duration<int, std::milli> ms(200);
-            }
-            spawnedAgents_ = true;
         }
+
+        std::size_t spawned_now = 0;
+
+        // Spawn only actors that are still missing so transient failures can be retried.
+        for (const auto &dataAgent_ : agents_->agent_states)
+        {
+            std::string agentName = "agent_" + std::to_string(dataAgent_.id);
+            if (spawned_agent_names_.count(agentName) > 0)
+            {
+                continue;
+            }
+
+            std::string agentSDF = generate_model_sdf(agentName);
+
+            gz::msgs::Pose agentPose;
+            auto agentPosition = agentPose.mutable_position();
+            agentPosition->set_x(dataAgent_.pose.position.x);
+            agentPosition->set_y(dataAgent_.pose.position.y);
+            agentPosition->set_z(dataAgent_.pose.position.z);
+
+            auto agentOrientation = agentPose.mutable_orientation();
+            agentOrientation->set_x(dataAgent_.pose.orientation.x);
+            agentOrientation->set_y(dataAgent_.pose.orientation.y);
+            agentOrientation->set_z(dataAgent_.pose.orientation.z);
+            agentOrientation->set_w(dataAgent_.pose.orientation.w);
+
+            if (spawn_model(agentName, agentSDF, agentPose))
+            {
+                spawned_agent_names_.insert(agentName);
+                ++spawned_now;
+            }
+        }
+
+        std::size_t missing_agents = 0;
+        for (const auto &dataAgent_ : agents_->agent_states)
+        {
+            std::string agentName = "agent_" + std::to_string(dataAgent_.id);
+            if (spawned_agent_names_.count(agentName) == 0)
+            {
+                ++missing_agents;
+            }
+        }
+
+        if (missing_agents > 0)
+        {
+            RCLCPP_WARN(
+                this->get_logger(),
+                "Spawned %zu actors from the latest PedSim update; %zu are still pending and will be retried.",
+                spawned_now,
+                missing_agents);
+            return;
+        }
+
+        shutdown_requested_ = true;
+        subscription_.reset();
+
+        RCLCPP_INFO(
+            this->get_logger(),
+            "Spawned all %zu PedSim actors in world '%s'. Shutting down the world generator node.",
+            agents_->agent_states.size(),
+            world_name_.c_str());
+
+        rclcpp::shutdown();
     }
 
     std::string PedSimAddActors::generate_model_sdf(const std::string &agentName_)
@@ -119,27 +166,36 @@ namespace PedsimGazeboPlugin
         return std::string(printer.CStr());
     }
 
-    void PedSimAddActors::spawn_model(const std::string &agentName, const std::string &agentSDF, const gz::msgs::Pose &agentPose)
+    bool PedSimAddActors::spawn_model(const std::string &agentName, const std::string &agentSDF, const gz::msgs::Pose &agentPose)
     {
         gz::msgs::EntityFactory req;
         gz::msgs::Boolean res;
-        bool result;
+        bool result = false;
         unsigned int timeout = 5000; // Timeout in milliseconds
 
         req.set_sdf(agentSDF);
         req.set_name(agentName);
         req.mutable_pose()->CopyFrom(agentPose);
 
-        bool executed = gz_node_->Request("/world/default/create", req, timeout, res, result);
+        const std::string request_service = "/world/" + world_name_ + "/create";
+        bool executed = gz_node_->Request(request_service, req, timeout, res, result);
 
         if (executed && result && res.data())
         {
             RCLCPP_INFO(this->get_logger(), "Successfully spawned %s in Gazebo Sim", agentName.c_str());
+            return true;
         }
-        else
-        {
-            RCLCPP_ERROR(this->get_logger(), "Failed to spawn %s in Gazebo Sim", agentName.c_str());
-        }
+
+        RCLCPP_ERROR(
+            this->get_logger(),
+            "Failed to spawn %s in Gazebo world '%s' (service=%s, executed=%d, result=%d, response=%d)",
+            agentName.c_str(),
+            world_name_.c_str(),
+            request_service.c_str(),
+            executed,
+            result,
+            res.data());
+        return false;
     }
 
     void PedSimAddActors::actor_poses_callback(const pedsim_msgs::msg::AgentStates::SharedPtr actors)
@@ -153,6 +209,9 @@ int main(int argc, char **argv)
     rclcpp::init(argc, argv);
     auto node = std::make_shared<PedsimGazeboPlugin::PedSimAddActors>();
     rclcpp::spin(node);
-    rclcpp::shutdown();
+    if (rclcpp::ok())
+    {
+        rclcpp::shutdown();
+    }
     return 0;
 }
