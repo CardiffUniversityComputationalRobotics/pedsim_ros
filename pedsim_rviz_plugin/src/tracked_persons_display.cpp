@@ -316,7 +316,7 @@ void TrackedPersonsDisplay::processMessage(pedsim_msgs::msg::TrackedPersons::Con
         //
 
         // Create new visual for the person itself, if needed
-        std::shared_ptr<PersonVisual> personVisual = trackedPersonVisual->personVisual;
+        std::shared_ptr<PersonVisual>& personVisual = trackedPersonVisual->personVisual;
         createPersonVisualIfRequired(currentSceneNode, personVisual);
 
         const double personHeight = personVisual ? personVisual->getHeight() : 0;
