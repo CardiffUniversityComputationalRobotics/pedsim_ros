@@ -1,5 +1,5 @@
-#ifndef GAZEBO_PLUGINS_AGENTSPAWNER_HH_
-#define GAZEBO_PLUGINS_AGENTSPAWNER_HH_
+#ifndef GAZEBO_PLUGINS_PEDSIMACTORSPAWNER_HH_
+#define GAZEBO_PLUGINS_PEDSIMACTORSPAWNER_HH_
 
 #include <string>
 #include <unordered_set>
@@ -22,13 +22,13 @@
 
 namespace PedsimGazeboPlugin
 {
-  class AgentSpawner:
+  class PedsimActorSpawner:
     public rclcpp::Node
   {
 
     /// \brief Constructor
-    public: AgentSpawner();
-    public: ~AgentSpawner();
+    public: PedsimActorSpawner();
+    public: ~PedsimActorSpawner();
 
     public: rclcpp::Subscription<pedsim_msgs::msg::AgentStates>::SharedPtr subscription_;
 
