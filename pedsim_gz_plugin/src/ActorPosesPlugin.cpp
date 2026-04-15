@@ -1,7 +1,6 @@
 // Include necessary headers
 #include <string>
 #include <gz/common/Console.hh>
-#include "pedsim_gz_plugin/WorldGenerator.h"
 #include <gz/plugin/Register.hh>
 #include <rclcpp/rclcpp.hpp>
 
