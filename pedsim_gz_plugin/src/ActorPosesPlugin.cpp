@@ -122,7 +122,7 @@ namespace PedsimGazeboPlugin
 
         if (actorEntity == gz::sim::kNullEntity)
         {
-            std::cerr << "Actor \"" << actorName << "\" not found in the simulation." << std::endl;
+            // std::cerr << "Actor \"" << actorName << "\" not found in the simulation." << std::endl;
             return;
         }
 
