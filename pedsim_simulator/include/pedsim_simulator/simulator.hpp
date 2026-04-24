@@ -102,6 +102,8 @@ protected:
   // dynamic_reconfigure::Server<SimConfig> server_;
 
 private:
+  void updateSimulation();
+  void configureAgents();
   void updateRobotPositionFromTF();
   void publishAgents();
   void publishGroups();
@@ -109,6 +111,7 @@ private:
   void publishRobotPosition();
 
   bool paused_;
+  rclcpp::TimerBase::SharedPtr simulation_timer_;
   rclcpp::TimerBase::SharedPtr spawn_timer_;
 
   // publishers
@@ -131,7 +134,7 @@ private:
   inline std::string
   agentStateToActivity(const AgentStateMachine::AgentState &state) const;
 
-  inline std_msgs::msg::Header createMsgHeader() const;
+  inline std_msgs::msg::Header createMsgHeader();
 
   // Parameters
   string odom_frame_id;
