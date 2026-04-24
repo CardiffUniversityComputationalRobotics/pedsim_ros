@@ -22,31 +22,60 @@
 
 namespace PedsimGazeboPlugin
 {
-  class PedsimActorSpawner:
-    public rclcpp::Node
+  class PedsimActorSpawner : public rclcpp::Node
   {
 
     /// \brief Constructor
-    public: PedsimActorSpawner();
-    public: ~PedsimActorSpawner();
+  public:
+    PedsimActorSpawner();
 
-    public: rclcpp::Subscription<pedsim_msgs::msg::AgentStates>::SharedPtr subscription_;
+  public:
+    ~PedsimActorSpawner();
 
-    private: std::shared_ptr<gz::transport::Node> gz_node_;
+  public:
+    rclcpp::Subscription<pedsim_msgs::msg::AgentStates>::SharedPtr subscription_;
 
-    private: void actor_poses_callback(const pedsim_msgs::msg::AgentStates::SharedPtr msg);
+  private:
+    std::shared_ptr<gz::transport::Node> gz_node_;
 
-    private: void spawn_pedsim(pedsim_msgs::msg::AgentStates::SharedPtr agents_);
+  private:
+    void actor_poses_callback(const pedsim_msgs::msg::AgentStates::SharedPtr msg);
 
-    private: std::string generate_model_sdf(const std::string &agentName_);
+  private:
+    void spawn_pedsim(pedsim_msgs::msg::AgentStates::SharedPtr agents_);
 
-    private: bool spawn_model(const std::string &agentName, const std::string &agentSDF, const gz::msgs::Pose &agentPose);
+  private:
+    std::string generate_model_sdf(const std::string &agentName_);
 
-    private: std::string world_name_;
+  private:
+    bool spawn_model(const std::string &agentName, const std::string &agentSDF, const gz::msgs::Pose &agentPose);
 
-    private: std::unordered_set<std::string> spawned_agent_names_;
+  private:
+    bool wait_for_world_create_service();
 
-    private: bool shutdown_requested_ = false;
+  private:
+    bool world_create_service_available() const;
+
+  private:
+    std::string world_create_service() const;
+
+  private:
+    std::string world_name_;
+
+  private:
+    double create_service_wait_timeout_sec_;
+
+  private:
+    int create_service_wait_poll_ms_;
+
+  private:
+    std::unordered_set<std::string> spawned_agent_names_;
+
+  private:
+    bool world_create_service_ready_ = false;
+
+  private:
+    bool shutdown_requested_ = false;
   };
 }
 #endif

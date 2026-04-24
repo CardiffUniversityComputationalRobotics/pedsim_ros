@@ -2,7 +2,10 @@
 #include "pedsim_gz_plugin/PedsimActorSpawner.h"
 
 #include <array>
+#include <algorithm>
 #include <functional>
+#include <thread>
+#include <vector>
 
 using namespace tinyxml2;
 
@@ -22,6 +25,11 @@ namespace PedsimGazeboPlugin
         : Node("pedsim_actor_spawner")
     {
         world_name_ = this->declare_parameter<std::string>("world_name", "default");
+        create_service_wait_timeout_sec_ =
+            this->declare_parameter<double>("create_service_wait_timeout_sec", 30.0);
+        create_service_wait_poll_ms_ =
+            this->declare_parameter<int>("create_service_wait_poll_ms", 250);
+
         auto qos = rclcpp::SensorDataQoS();
         subscription_ = this->create_subscription<pedsim_msgs::msg::AgentStates>(
             "/pedsim_simulator/simulated_agents", qos,
@@ -48,6 +56,16 @@ namespace PedsimGazeboPlugin
         if (!gz_node_)
         {
             gz_node_ = std::make_shared<gz::transport::Node>();
+        }
+
+        if (!world_create_service_ready_ && !wait_for_world_create_service())
+        {
+            RCLCPP_WARN(
+                this->get_logger(),
+                "Gazebo world '%s' is not ready for actor creation yet; delaying spawn until service '%s' is available.",
+                world_name_.c_str(),
+                world_create_service().c_str());
+            return;
         }
 
         std::size_t spawned_now = 0;
@@ -164,6 +182,61 @@ namespace PedsimGazeboPlugin
         XMLPrinter printer;
         doc.Print(&printer);
         return std::string(printer.CStr());
+    }
+
+    bool PedsimActorSpawner::wait_for_world_create_service()
+    {
+        if (world_create_service_available())
+        {
+            world_create_service_ready_ = true;
+            return true;
+        }
+
+        const double wait_timeout_sec = std::max(0.0, create_service_wait_timeout_sec_);
+        const int poll_ms = std::max(1, create_service_wait_poll_ms_);
+        const auto timeout = std::chrono::duration<double>(wait_timeout_sec);
+        const auto poll_period = std::chrono::milliseconds(poll_ms);
+        const auto start = std::chrono::steady_clock::now();
+        const std::string request_service = world_create_service();
+
+        RCLCPP_INFO(
+            this->get_logger(),
+            "Waiting up to %.1f seconds for Gazebo world create service '%s' before spawning PedSim actors.",
+            wait_timeout_sec,
+            request_service.c_str());
+
+        while (rclcpp::ok() && std::chrono::steady_clock::now() - start < timeout)
+        {
+            std::this_thread::sleep_for(poll_period);
+
+            if (world_create_service_available())
+            {
+                world_create_service_ready_ = true;
+                RCLCPP_INFO(
+                    this->get_logger(),
+                    "Gazebo world create service '%s' is available; spawning PedSim actors.",
+                    request_service.c_str());
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    bool PedsimActorSpawner::world_create_service_available() const
+    {
+        if (!gz_node_)
+        {
+            return false;
+        }
+
+        std::vector<gz::transport::ServicePublisher> publishers;
+        return gz_node_->ServiceInfo(world_create_service(), publishers) && !publishers.empty();
+    }
+
+    std::string PedsimActorSpawner::world_create_service() const
+    {
+        return "/world/" + world_name_ + "/create";
     }
 
     bool PedsimActorSpawner::spawn_model(const std::string &agentName, const std::string &agentSDF, const gz::msgs::Pose &agentPose)
