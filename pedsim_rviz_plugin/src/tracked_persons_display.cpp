@@ -70,9 +70,13 @@ void TrackedPersonsDisplay::onInitialize()
     m_render_person_property            = new rviz_common::properties::BoolProperty( "Render person visual", true, "Render person visualization", this, SLOT(stylesChanged()));
     m_render_covariances_property       = new rviz_common::properties::BoolProperty( "Render covariances", true, "Render track covariance ellipses", this, SLOT(stylesChanged()));
     m_render_velocities_property        = new rviz_common::properties::BoolProperty( "Render velocities", true, "Render track velocity arrows", this, SLOT(stylesChanged()));
+    m_animation_speed_scale_property    = new rviz_common::properties::FloatProperty( "Walking animation scale", 1.0, "Multiplier for calibrated person mesh walking animation speed", this, SLOT(stylesChanged()));
     m_render_ids_property               = new rviz_common::properties::BoolProperty( "Render track IDs", true, "Render track IDs as text", this, SLOT(stylesChanged()));
     m_render_detection_ids_property     = new rviz_common::properties::BoolProperty( "Render detection IDs", true, "Render IDs of the detection that a track was matched against, if any", this, SLOT(stylesChanged()));
     m_render_track_state_property       = new rviz_common::properties::BoolProperty( "Render track state", true, "Render track state text", this, SLOT(stylesChanged()));
+
+    m_animation_speed_scale_property->setMin( 0.0 );
+    m_animation_speed_scale_property->setMax( 5.0 );
 
     m_history_min_point_distance_property = new rviz_common::properties::FloatProperty( "Min. history point distance", 0.4, "Minimum distance between history points before a new one is placed", this, SLOT(stylesChanged()) );
     m_history_line_width_property = new rviz_common::properties::FloatProperty( "Line width", 0.05, "Line width of history", m_render_history_as_line_property, SLOT(stylesChanged()), this );
@@ -167,6 +171,12 @@ void TrackedPersonsDisplay::stylesChanged()
 
         if(trackedPersonVisual->personVisual) {
             trackedPersonVisual->personVisual->setColor(personColor);
+
+            std::shared_ptr<MeshPersonVisual> meshPersonVisual =
+                std::dynamic_pointer_cast<MeshPersonVisual>(trackedPersonVisual->personVisual);
+            if(meshPersonVisual) {
+                meshPersonVisual->setAnimationSpeedScale(m_animation_speed_scale_property->getFloat());
+            }
         }
 
         // Update history size

@@ -30,6 +30,10 @@
 
 #include "pedsim_rviz_plugin/visuals/person_visual.hpp"
 
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+
 
 namespace pedsim_rviz_plugin {
 
@@ -71,7 +75,7 @@ private:
 
 
 
-MeshPersonVisual::MeshPersonVisual(const PersonVisualDefaultArgs& args) : PersonVisual(args), m_animationState(NULL), m_walkingSpeed(1.0), entity_(NULL)
+MeshPersonVisual::MeshPersonVisual(const PersonVisualDefaultArgs& args) : PersonVisual(args), m_childSceneNode(NULL), entity_(NULL), m_animationState(NULL), m_lastAnimationUpdateTime(), m_walkingSpeed(0.0), m_animationSpeedScale(1.0), m_hasLastAnimationUpdateTime(false)
 {
     m_childSceneNode = m_sceneNode->createChildSceneNode();
     m_childSceneNode->setVisible(false);
@@ -193,13 +197,41 @@ void MeshPersonVisual::setAnimationState(const std::string& nameOfAnimationState
 }
 
 void MeshPersonVisual::setWalkingSpeed(float walkingSpeed) {
-    m_walkingSpeed = walkingSpeed;
+    if(!std::isfinite(walkingSpeed) || walkingSpeed < 0.03f) {
+        m_walkingSpeed = 0.0f;
+        return;
+    }
+
+    const float maxAnimationWalkingSpeed = 1.2f;
+    m_walkingSpeed = std::min(walkingSpeed, maxAnimationWalkingSpeed);
+}
+
+void MeshPersonVisual::setAnimationSpeedScale(float animationSpeedScale) {
+    if(!std::isfinite(animationSpeedScale) || animationSpeedScale < 0.0f) {
+        m_animationSpeedScale = 0.0f;
+        return;
+    }
+
+    m_animationSpeedScale = animationSpeedScale;
 }
 
 
 void MeshPersonVisual::update(float deltaTime) {
-    if(m_animationState) {
-        m_animationState->addTime(0.7 * deltaTime * m_walkingSpeed);
+    (void) deltaTime;
+
+    const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+    if(!m_hasLastAnimationUpdateTime) {
+        m_lastAnimationUpdateTime = now;
+        m_hasLastAnimationUpdateTime = true;
+        return;
+    }
+
+    const float elapsedTime = std::chrono::duration<float>(now - m_lastAnimationUpdateTime).count();
+    m_lastAnimationUpdateTime = now;
+
+    if(m_animationState && std::isfinite(elapsedTime) && elapsedTime > 0.0f && elapsedTime < 0.5f && m_walkingSpeed > 0.0f) {
+        const float calibratedAnimationRate = 0.7f;
+        m_animationState->addTime(elapsedTime * calibratedAnimationRate * m_animationSpeedScale * m_walkingSpeed);
     }
 }
 
