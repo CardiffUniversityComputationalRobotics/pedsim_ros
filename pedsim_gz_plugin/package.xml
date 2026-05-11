@@ -12,7 +12,8 @@
   <depend>tf2</depend>
   <depend>tf2_geometry_msgs</depend>
   <depend>pedsim_msgs</depend>
-  <depend>ros_gzharmonic</depend>
+  <depend>ros_gz</depend>
+  <depend>ros_gz_sim</depend>
   <depend>pedsim_simulator</depend>
 
   <export>
