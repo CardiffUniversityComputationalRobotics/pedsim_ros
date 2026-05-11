@@ -31,6 +31,8 @@
 #ifndef PERSON_VISUAL_H
 #define PERSON_VISUAL_H
 
+#include <chrono>
+
 #include <rviz_rendering/objects/shape.hpp>
 #include <rviz_rendering/objects/billboard_line.hpp>
 #include <rviz_rendering/mesh_loader.hpp>
@@ -307,6 +309,7 @@ namespace pedsim_rviz_plugin {
         void setAnimationState(const std::string& nameOfAnimationState);
 
         void setWalkingSpeed(float walkingSpeed);
+        void setAnimationSpeedScale(float animationSpeedScale);
 
         virtual double getHeight() {
             return 1.75;
@@ -321,7 +324,10 @@ namespace pedsim_rviz_plugin {
         Ogre::Entity* entity_;
         Ogre::AnimationState* m_animationState;
         std::set<Ogre::MaterialPtr> materials_;
+        std::chrono::steady_clock::time_point m_lastAnimationUpdateTime;
         float m_walkingSpeed;
+        float m_animationSpeedScale;
+        bool m_hasLastAnimationUpdateTime;
     };
 
 }

@@ -44,8 +44,10 @@ Simulator::Simulator() : Node("pedsim_simulator")
 {
 
   this->initializeParams();
-  this->initializeSimulation();
-  this->runSimulation();
+  if (this->initializeSimulation())
+  {
+    this->runSimulation();
+  }
 }
 
 void Simulator::initializeParams()
@@ -73,6 +75,20 @@ void Simulator::initializeParams()
   max_robot_speed = this->get_parameter("max_robot_speed").as_double();
   update_rate = this->get_parameter("update_rate").as_double();
   simulation_factor = this->get_parameter("simulation_factor").as_double();
+  if (update_rate <= 0.0)
+  {
+    RCLCPP_WARN_STREAM(get_logger(),
+                       "Invalid update_rate " << update_rate
+                                              << ", falling back to 25.0");
+    update_rate = 25.0;
+  }
+  if (simulation_factor < 0.0)
+  {
+    RCLCPP_WARN_STREAM(get_logger(),
+                       "Invalid simulation_factor " << simulation_factor
+                                                    << ", falling back to 1.0");
+    simulation_factor = 1.0;
+  }
   op_mode = this->get_parameter("op_mode").as_int();
   robot_mode = static_cast<RobotMode>(op_mode);
   queue_size = this->get_parameter("queue_size").as_int();
@@ -83,6 +99,15 @@ void Simulator::initializeParams()
   obstacleOffsetY = this->get_parameter("obstacle_offset_y").as_double();
   detect_frozen_agents = this->get_parameter("detect_frozen_agents").as_bool();
 
+  CONFIG.update_rate = update_rate;
+  CONFIG.simulation_factor = simulation_factor;
+  CONFIG.robot_mode = robot_mode;
+  CONFIG.max_robot_speed = max_robot_speed;
+  CONFIG.robot_radius = robot_radius;
+  CONFIG.agent_radius = agent_radius;
+  CONFIG.groups_enabled = groups_enabled;
+  CONFIG.queue_size = queue_size;
+  CONFIG.forceSocial = forceSocial;
   CONFIG.setFrozenAgentDetection(detect_frozen_agents);
 }
 
@@ -149,44 +174,58 @@ bool Simulator::initializeSimulation()
   tf_buffer_->setCreateTimerInterface(timer_interface);
   tf_listener_ = std::make_shared<tf2_ros::TransformListener>(*tf_buffer_);
 
-  spawn_timer_ =
-      create_wall_timer(1000ms, std::bind(&Simulator::spawnCallback, this));
+  spawn_timer_ = rclcpp::create_timer(
+      get_node_base_interface(), get_node_timers_interface(), get_clock(),
+      rclcpp::Duration::from_seconds(1.0),
+      std::bind(&Simulator::spawnCallback, this));
   return true;
 }
 
 void Simulator::runSimulation()
 {
-  rclcpp::Rate r(update_rate);
-  while (rclcpp::ok())
-  {
-    if (!robot_)
-    {
-      // setup the robot
-      for (Agent *agent : SCENE.getAgents())
-      {
-        agent->setForceFactorSocial(forceSocial);
-        if (agent->getType() == Ped::Tagent::ROBOT)
-        {
-          robot_ = agent;
-          agent->SetRadius(robot_radius);
-          last_robot_orientation_ =
-              poseFrom2DVelocity(robot_->getvx(), robot_->getvy());
-        }
-        else
-          agent->SetRadius(agent_radius);
-      }
-    }
-    if (!paused_)
-    {
-      updateRobotPositionFromTF();
-      SCENE.moveAllAgents();
-      publishAgents();
-      publishGroups();
-      publishRobotPosition();
-      publishObstacles(); // TODO - no need to do this all the time.
-    }
+  simulation_timer_ = rclcpp::create_timer(
+      get_node_base_interface(), get_node_timers_interface(), get_clock(),
+      rclcpp::Duration::from_seconds(1.0 / update_rate),
+      std::bind(&Simulator::updateSimulation, this));
+}
 
-    r.sleep();
+void Simulator::updateSimulation()
+{
+  configureAgents();
+
+  if (paused_)
+    return;
+
+  CONFIG.update_rate = update_rate;
+  CONFIG.simulation_factor = simulation_factor;
+
+  updateRobotPositionFromTF();
+  SCENE.moveAllAgents();
+  publishAgents();
+  publishGroups();
+  publishRobotPosition();
+  publishObstacles(); // TODO - no need to do this all the time.
+}
+
+void Simulator::configureAgents()
+{
+  for (Agent *agent : SCENE.getAgents())
+  {
+    agent->setForceFactorSocial(forceSocial);
+    if (agent->getType() == Ped::Tagent::ROBOT)
+    {
+      if (robot_ == nullptr)
+      {
+        robot_ = agent;
+        last_robot_orientation_ =
+            poseFrom2DVelocity(robot_->getvx(), robot_->getvy());
+      }
+      agent->SetRadius(robot_radius);
+    }
+    else
+    {
+      agent->SetRadius(agent_radius);
+    }
   }
 }
 
@@ -253,14 +292,18 @@ void Simulator::updateRobotPositionFromTF()
     const double y = tfTransform.getOrigin().y();
     const double dx = x - last_robot_pose_.transform.translation.x,
                  dy = y - last_robot_pose_.transform.translation.y;
-    const double dt =
-        tf_msg.header.stamp.sec - last_robot_pose_.header.stamp.sec;
-    double vx = dx / dt, vy = dy / dt;
-
-    if (!std::isfinite(vx))
-      vx = 0;
-    if (!std::isfinite(vy))
-      vy = 0;
+    const rclcpp::Time current_stamp(tf_msg.header.stamp);
+    const rclcpp::Time last_stamp(last_robot_pose_.header.stamp);
+    const double dt = (last_stamp.nanoseconds() > 0)
+                          ? (current_stamp - last_stamp).seconds()
+                          : 0.0;
+    double vx = 0.0;
+    double vy = 0.0;
+    if (dt > 0.0)
+    {
+      vx = dx / dt;
+      vy = dy / dt;
+    }
 
     robot_->setX(x);
     robot_->setY(y);
@@ -459,10 +502,10 @@ std::string Simulator::agentStateToActivity(
   return activity;
 }
 
-std_msgs::msg::Header Simulator::createMsgHeader() const
+std_msgs::msg::Header Simulator::createMsgHeader()
 {
   std_msgs::msg::Header msg_header;
-  msg_header.stamp = rclcpp::Clock().now();
+  msg_header.stamp = get_clock()->now();
   msg_header.frame_id = odom_frame_id;
   return msg_header;
 }
