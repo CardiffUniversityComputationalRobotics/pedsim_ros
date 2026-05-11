@@ -21,6 +21,7 @@ from launch.actions import DeclareLaunchArgument, SetEnvironmentVariable
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from launch.conditions import IfCondition
+from launch_ros.parameter_descriptions import ParameterValue
 
 
 def generate_launch_description():
@@ -34,6 +35,8 @@ def generate_launch_description():
     scene_file = LaunchConfiguration("scene_file")
     config_file = LaunchConfiguration("config_file")
     run_pedsim_tf2 = LaunchConfiguration("run_pedsim_tf2")
+    use_sim_time = LaunchConfiguration("use_sim_time")
+    use_sim_time_param = ParameterValue(use_sim_time, value_type=bool)
 
     return LaunchDescription(
         [
@@ -59,13 +62,21 @@ def generate_launch_description():
                 default_value="False",
                 description="Whether to launch pedestrian tf2 node",
             ),
+            DeclareLaunchArgument(
+                "use_sim_time",
+                default_value="False",
+                description="Use /clock for Gazebo or other simulated time sources",
+            ),
             Node(
                 package="pedsim_simulator",
                 executable="pedsim_simulator",
                 name="pedsim_simulator",
                 output="screen",
                 namespace=namespace,
-                parameters=[{"scene_file": scene_file}, config_file],
+                parameters=[
+                    config_file,
+                    {"scene_file": scene_file, "use_sim_time": use_sim_time_param},
+                ],
             ),
             Node(
                 package="pedsim_tf2",
@@ -73,6 +84,7 @@ def generate_launch_description():
                 name="pedsim_tf2_node",
                 output="screen",
                 namespace=namespace,
+                parameters=[{"use_sim_time": use_sim_time_param}],
                 condition=IfCondition(run_pedsim_tf2),
             ),
         ]

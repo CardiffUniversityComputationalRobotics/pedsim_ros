@@ -65,8 +65,6 @@ namespace PedsimGazeboPlugin
     public: void PreUpdate(const gz::sim::UpdateInfo &_info,
                 gz::sim::EntityComponentManager &_ecm) override;
     
-    private: std::shared_ptr<gz::transport::Node> gz_node_;
-
     // ROS2 Stuff
     private: std::shared_ptr<rclcpp::Node> ros_node_;
     private: rclcpp::Subscription<pedsim_msgs::msg::AgentStates>::SharedPtr agents_subscriber_;
@@ -85,5 +83,4 @@ namespace PedsimGazeboPlugin
   };
 }
 #endif
-
 

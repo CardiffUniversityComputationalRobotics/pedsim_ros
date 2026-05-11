@@ -1,7 +1,6 @@
 // Include necessary headers
 #include <string>
 #include <gz/common/Console.hh>
-#include "pedsim_gz_plugin/WorldGenerator.h"
 #include <gz/plugin/Register.hh>
 #include <rclcpp/rclcpp.hpp>
 
@@ -26,7 +25,7 @@ namespace PedsimGazeboPlugin
     ActorPosesPlugin::~ActorPosesPlugin()
     {
         // Shutdown ROS2
-        if (ros_node_)
+        if (ros_node_ && rclcpp::ok())
         {
             rclcpp::shutdown();
         }
@@ -65,13 +64,23 @@ namespace PedsimGazeboPlugin
     void ActorPosesPlugin::PreUpdate(const gz::sim::UpdateInfo &_info,
                             gz::sim::EntityComponentManager &_ecm)
     {
-        std::lock_guard<std::mutex> lock(pose_mutex_);
         if (_info.paused)
         {
             return;
         }
 
-        for (auto &agent_state : pedsim_agents_info->agent_states)
+        pedsim_msgs::msg::AgentStates::SharedPtr agents_info;
+        {
+            std::lock_guard<std::mutex> lock(pose_mutex_);
+            agents_info = pedsim_agents_info;
+        }
+
+        if (!agents_info)
+        {
+            return;
+        }
+
+        for (const auto &agent_state : agents_info->agent_states)
         {
             std::string agentName = "agent_" + std::to_string(agent_state.id);
 
@@ -113,7 +122,7 @@ namespace PedsimGazeboPlugin
 
         if (actorEntity == gz::sim::kNullEntity)
         {
-            std::cerr << "Actor \"" << actorName << "\" not found in the simulation." << std::endl;
+            // std::cerr << "Actor \"" << actorName << "\" not found in the simulation." << std::endl;
             return;
         }
 

@@ -42,12 +42,12 @@ install(
   DESTINATION lib/${PROJECT_NAME}
 )
 
-# # Create WorldGenerator
-add_executable(pedsim_world_generator src/WorldGenerator.cpp)
-target_include_directories(pedsim_world_generator PUBLIC
+# Create PedsimActorSpawner
+add_executable(pedsim_actor_spawner src/PedsimActorSpawner.cpp)
+target_include_directories(pedsim_actor_spawner PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:include>)
-ament_target_dependencies(pedsim_world_generator
+ament_target_dependencies(pedsim_actor_spawner
   rclcpp
   gz-transport13
   gz-sim${GZ_SIM_VER}
@@ -57,8 +57,8 @@ ament_target_dependencies(pedsim_world_generator
   tf2_geometry_msgs
   pedsim_msgs
 )
-target_link_libraries(pedsim_world_generator ${TINYXML2_LIBRARY})
-install(TARGETS pedsim_world_generator
+target_link_libraries(pedsim_actor_spawner ${TINYXML2_LIBRARY})
+install(TARGETS pedsim_actor_spawner
   DESTINATION lib/${PROJECT_NAME})
 
 install(

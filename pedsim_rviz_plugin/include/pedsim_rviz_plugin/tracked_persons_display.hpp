@@ -150,6 +150,7 @@ namespace pedsim_rviz_plugin
         rviz_common::properties::BoolProperty* m_render_detection_ids_property;
         rviz_common::properties::BoolProperty* m_render_track_state_property;
 
+        rviz_common::properties::FloatProperty* m_animation_speed_scale_property;
         rviz_common::properties::FloatProperty* m_history_line_width_property;
         rviz_common::properties::FloatProperty* m_history_min_point_distance_property;
         rviz_common::properties::FloatProperty* m_covariance_line_width_property;
