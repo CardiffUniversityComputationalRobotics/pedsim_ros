@@ -392,6 +392,10 @@ void Simulator::publishAgents()
     {
       state.social_state = AgentState::TYPE_STANDING;
     }
+    if (a->getIsStatic())
+    {
+      state.social_state = "static";
+    }
 
     // Skip robot.
     if (a->getType() == Ped::Tagent::ROBOT)
