@@ -148,8 +148,6 @@ Ped::Tvector Ped::Tagent::socialForce() const {
 
     // compute difference between both agents' positions
     Tvector diff = other->p - p;
-    // NOTE - disabled robot check!
-    // if(other->getType() == ROBOT) diff /= 5;
 
     Tvector diffDirection = diff.normalized();
 
@@ -181,6 +179,19 @@ Ped::Tvector Ped::Tagent::socialForce() const {
         forceAngleAmount * interactionDirection.leftNormalVector();
 
     force += forceVelocity + forceAngle;
+
+    // B collapses to gamma once the relative velocity goes to zero,
+    // so an agent stopped in front of a stopped robot has its equilibrium
+    // ~0.2m from the robot's centre, i.e. inside it, and walks through. Same
+    // shape as obstacleForce(): exactly zero until the bodies touch, divergent
+    // past that. Approach behaviour at every non-touching distance is
+    // unchanged, and the robot is still free to drive into agents because its
+    // pose comes from TF, not from forces.
+    if (other->getType() == ROBOT) {
+      const double overlap = (agentRadius + other->agentRadius) - diff.length();
+      if (overlap > 0)
+        force -= (exp(overlap / forceSigmaObstacle) - 1.0) * diffDirection;
+    }
   }
 
   return force;
