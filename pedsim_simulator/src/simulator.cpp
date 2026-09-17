@@ -159,6 +159,8 @@ bool Simulator::initializeSimulation()
       "pedsim_simulator/simulated_groups", queue_size);
   pub_robot_position_ = create_publisher<nav_msgs::msg::Odometry>(
       "pedsim_simulator/robot_position", queue_size);
+  pub_waypoints_ = create_publisher<Waypoints>(
+      "pedsim_simulator/simulated_waypoints", queue_size);
 
   // services
   srv_pause_simulation_ = create_service<std_srvs::srv::Empty>(
@@ -205,6 +207,7 @@ void Simulator::updateSimulation()
   publishGroups();
   publishRobotPosition();
   publishObstacles(); // TODO - no need to do this all the time.
+  publishWaypoints();
 }
 
 void Simulator::configureAgents()
@@ -476,6 +479,24 @@ void Simulator::publishObstacles()
     sim_obstacles.obstacles.push_back(line_obstacle);
   }
   pub_obstacles_->publish(sim_obstacles);
+}
+
+void Simulator::publishWaypoints()
+{
+  Waypoints sim_waypoints;
+  sim_waypoints.header = createMsgHeader();
+  for (const auto &waypoint : SCENE.getWaypoints())
+  {
+    // ponytail: qualified — `Waypoint` also names the scenario element class
+    pedsim_msgs::msg::Waypoint wp;
+    wp.name = waypoint->getName().toStdString();
+    wp.behavior = waypoint->getBehavior();
+    wp.radius = waypoint->getRadius();
+    wp.position.x = waypoint->getPosition().x;
+    wp.position.y = waypoint->getPosition().y;
+    sim_waypoints.waypoints.push_back(wp);
+  }
+  pub_waypoints_->publish(sim_waypoints);
 }
 
 std::string Simulator::agentStateToActivity(

@@ -51,6 +51,7 @@ void SimVisualizer::run() {
       publishObstacleVisuals();
     publishAgentVisuals();
     publishGroupVisuals();
+    publishWaypointVisuals();
     rclcpp::spin_some(shared_from_this());
     loop_rate.sleep();
   }
@@ -78,6 +79,13 @@ void SimVisualizer::obstaclesCallBack(
   while (!q_obstacles_.empty())
     q_obstacles_.pop();
   q_obstacles_.push(obstacles);
+}
+
+void SimVisualizer::waypointsCallBack(
+    const pedsim_msgs::msg::Waypoints::SharedPtr waypoints) {
+  while (q_waypoints_.size() > 1)
+    q_waypoints_.pop();
+  q_waypoints_.push(waypoints);
 }
 
 /// publishers
@@ -186,6 +194,81 @@ void SimVisualizer::publishObstacleVisuals() {
   sub_obstacles_.reset();
 }
 
+void SimVisualizer::publishWaypointVisuals() {
+  if (q_waypoints_.empty()) {
+    return;
+  }
+
+  const auto current_waypoints = q_waypoints_.front();
+  visualization_msgs::msg::Marker wp_marker;
+  wp_marker.header = current_waypoints->header;
+  wp_marker.header.frame_id = frame_id_;
+  wp_marker.action = visualization_msgs::msg::Marker::ADD;
+  wp_marker.pose.orientation.w = 1.0;
+  wp_marker.color.a = 1.0;
+  std::string text;
+
+  visualization_msgs::msg::MarkerArray waypoint_markers;
+  for (const auto &waypoint : current_waypoints->waypoints) {
+    text = waypoint.name;
+
+    wp_marker.ns = text;
+
+    switch (waypoint.behavior) {
+    case pedsim_msgs::msg::Waypoint::BHV_SIMPLE: {
+      wp_marker.color.r = 1.0;
+      wp_marker.color.g = 0.95;
+      wp_marker.color.b = 0.7;
+      break;
+    }
+    case pedsim_msgs::msg::Waypoint::BHV_SOURCE: {
+      wp_marker.color.r = 0.0;
+      wp_marker.color.g = 1.0;
+      wp_marker.color.b = 1.0;
+      text += "(source)";
+      break;
+    }
+    case pedsim_msgs::msg::Waypoint::BHV_SINK: {
+      wp_marker.color.r = 1.0;
+      wp_marker.color.g = 0.37;
+      wp_marker.color.b = 0.07;
+      text += "(sink)";
+      break;
+    }
+    }
+
+    wp_marker.id = 0;
+    wp_marker.type = visualization_msgs::msg::Marker::CUBE;
+    wp_marker.scale.x = 0.2;
+    wp_marker.scale.y = 0.2;
+    wp_marker.scale.z = 0.2;
+    wp_marker.pose.position.x = waypoint.position.x;
+    wp_marker.pose.position.y = waypoint.position.y;
+    wp_marker.pose.position.z = 0.1;
+    waypoint_markers.markers.push_back(wp_marker);
+
+    wp_marker.id = 1;
+    wp_marker.type = visualization_msgs::msg::Marker::TEXT_VIEW_FACING;
+    wp_marker.scale.x = 0.0;
+    wp_marker.scale.y = 0.0;
+    wp_marker.text = text;
+    wp_marker.pose.position.z = 0.35;
+    waypoint_markers.markers.push_back(wp_marker);
+
+    wp_marker.id = 2;
+    wp_marker.text = "";
+    wp_marker.type = visualization_msgs::msg::Marker::CYLINDER;
+    wp_marker.scale.x = waypoint.radius;
+    wp_marker.scale.y = waypoint.radius;
+    wp_marker.scale.z = 0.01;
+    wp_marker.pose.position.z = 0.005;
+    waypoint_markers.markers.push_back(wp_marker);
+  }
+  pub_waypoints_->publish(waypoint_markers);
+
+  q_waypoints_.pop();
+}
+
 void SimVisualizer::setupPublishersAndSubscribers() {
   pub_obstacles_visuals_ = create_publisher<visualization_msgs::msg::Marker>(
       "/pedsim_visualizer/walls",
@@ -196,6 +279,8 @@ void SimVisualizer::setupPublishersAndSubscribers() {
   pub_group_visuals_ =
       create_publisher<pedsim_msgs::msg::TrackedGroups>(
           "/pedsim_visualizer/tracked_groups", rclcpp::SystemDefaultsQoS());
+  pub_waypoints_ = create_publisher<visualization_msgs::msg::MarkerArray>(
+      "/pedsim_visualizer/waypoints", rclcpp::SystemDefaultsQoS());
 
   // TODO - get simulator node name by param.
 
@@ -212,6 +297,11 @@ void SimVisualizer::setupPublishersAndSubscribers() {
   sub_obstacles_ = create_subscription<pedsim_msgs::msg::LineObstacles>(
       "/pedsim_simulator/simulated_walls", rclcpp::SystemDefaultsQoS(),
       std::bind(&SimVisualizer::obstaclesCallBack, this,
+                std::placeholders::_1));
+
+  sub_waypoints_ = create_subscription<pedsim_msgs::msg::Waypoints>(
+      "/pedsim_simulator/simulated_waypoints", rclcpp::SystemDefaultsQoS(),
+      std::bind(&SimVisualizer::waypointsCallBack, this,
                 std::placeholders::_1));
 }
 

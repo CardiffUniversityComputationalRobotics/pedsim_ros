@@ -49,6 +49,8 @@
 #include <pedsim_msgs/msg/agent_states.hpp>
 #include <pedsim_msgs/msg/line_obstacle.hpp>
 #include <pedsim_msgs/msg/line_obstacles.hpp>
+#include <pedsim_msgs/msg/waypoint.hpp>
+#include <pedsim_msgs/msg/waypoints.hpp>
 
 #include <geometry_msgs/msg/point.hpp>
 #include <geometry_msgs/msg/pose_stamped.hpp>
@@ -108,6 +110,7 @@ private:
   void publishAgents();
   void publishGroups();
   void publishObstacles();
+  void publishWaypoints();
   void publishRobotPosition();
 
   bool paused_;
@@ -116,6 +119,7 @@ private:
 
   // publishers
   rclcpp::Publisher<LineObstacles>::SharedPtr pub_obstacles_;
+  rclcpp::Publisher<Waypoints>::SharedPtr pub_waypoints_;
   rclcpp::Publisher<AgentStates>::SharedPtr pub_agent_states_;
   rclcpp::Publisher<AgentGroups>::SharedPtr pub_agent_groups_;
   rclcpp::Publisher<nav_msgs::msg::Odometry>::SharedPtr pub_robot_position_;

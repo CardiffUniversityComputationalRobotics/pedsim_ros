@@ -48,6 +48,8 @@
 #include <pedsim_msgs/msg/social_activity.hpp>
 #include <pedsim_msgs/msg/social_relation.hpp>
 #include <pedsim_msgs/msg/social_relations.hpp>
+#include <pedsim_msgs/msg/waypoint.hpp>
+#include <pedsim_msgs/msg/waypoints.hpp>
 
 #include <pedsim_msgs/msg/tracked_group.hpp>
 #include <pedsim_msgs/msg/tracked_groups.hpp>
@@ -85,12 +87,15 @@ public:
   agentGroupsCallBack(const pedsim_msgs::msg::AgentGroups::SharedPtr groups);
   void
   obstaclesCallBack(const pedsim_msgs::msg::LineObstacles::SharedPtr obstacles);
+  void
+  waypointsCallBack(const pedsim_msgs::msg::Waypoints::SharedPtr waypoints);
 
 protected:
   /// publishers
   void publishAgentVisuals();
   void publishGroupVisuals();
   void publishObstacleVisuals();
+  void publishWaypointVisuals();
 
 private:
   void setupPublishersAndSubscribers();
@@ -102,16 +107,20 @@ private:
       pub_person_visuals_;
   rclcpp::Publisher<pedsim_msgs::msg::TrackedGroups>::SharedPtr
       pub_group_visuals_;
+  rclcpp::Publisher<visualization_msgs::msg::MarkerArray>::SharedPtr
+      pub_waypoints_;
 
   /// Subscribers.
   rclcpp::Subscription<pedsim_msgs::msg::AgentStates>::SharedPtr sub_states_;
   rclcpp::Subscription<pedsim_msgs::msg::AgentGroups>::SharedPtr sub_groups_;
   rclcpp::Subscription<pedsim_msgs::msg::LineObstacles>::SharedPtr
       sub_obstacles_;
+  rclcpp::Subscription<pedsim_msgs::msg::Waypoints>::SharedPtr sub_waypoints_;
   /// Local data queues.
   std::queue<pedsim_msgs::msg::AgentStates::SharedPtr> q_people_;
   std::queue<pedsim_msgs::msg::AgentGroups::SharedPtr> q_groups_;
   std::queue<pedsim_msgs::msg::LineObstacles::SharedPtr> q_obstacles_;
+  std::queue<pedsim_msgs::msg::Waypoints::SharedPtr> q_waypoints_;
 
   std::string frame_id_;
   bool walls_published_;
