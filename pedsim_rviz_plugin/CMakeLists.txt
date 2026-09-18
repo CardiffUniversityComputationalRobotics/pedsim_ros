@@ -84,6 +84,7 @@ find_package(rviz_common REQUIRED)
 find_package(rviz_rendering REQUIRED)
 find_package(rviz_default_plugins REQUIRED)
 find_package(pluginlib REQUIRED)
+find_package(resource_retriever REQUIRED)
 find_package(rviz_ogre_vendor REQUIRED)
 find_package(pedsim_msgs REQUIRED)
 find_package(Qt5 REQUIRED COMPONENTS Core Widgets)
@@ -137,6 +138,7 @@ pluginlib_export_plugin_description_file(rviz_common plugins_description.xml)
 ament_target_dependencies(pedsim_rviz_plugin
   PUBLIC
   pedsim_msgs
+  resource_retriever
   rviz_common
   rviz_rendering
   rviz_default_plugins
@@ -146,6 +148,7 @@ ament_export_include_directories(include)
 ament_export_targets(pedsim_rviz_plugin HAS_LIBRARY_TARGET)
 ament_export_dependencies(
   Qt5
+  resource_retriever
   rviz_common
   rviz_rendering
   rviz_default_plugins
