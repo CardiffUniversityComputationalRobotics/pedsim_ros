@@ -10,14 +10,4 @@
     <message_type>pedsim_msgs/msg/TrackedPersons</message_type>
   </class>
 
-  <class 
-    name="pedsim_rviz_plugin/TrackedGroups" 
-    type="pedsim_rviz_plugin::TrackedGroupsDisplay" 
-    base_class_type="rviz_common::Display"
-  >
-    <description>
-      Displays tracked groups from pedsim_msgs/TrackedGroups messages.
-    </description>
-    <message_type>pedsim_msgs/msg/TrackedGroups</message_type>
-  </class>
 </library>
