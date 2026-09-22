@@ -19,10 +19,11 @@ where the `.in` suffix causes them to be pre-processed by CMake's [configure_fil
 
 The actual implementation of `ament_environment_hook` is [here](https://github.com/ament/ament_cmake/blob/master/ament_cmake_core/cmake/environment_hooks/ament_environment_hooks.cmake) if that is also helpful in understanding.
 
-Specifically for this project, we set the environment variables:
+Specifically for this project, we set one environment variable:
 
-- `GZ_SIM_RESOURCE_PATH` - this appends the paths to world and model files such Gazebo can find them at runtime
-- `GZ_SIM_SYSTEM_PLUGIN_PATH` - this appends the paths to system plugin shared libraries such that Gazebo can find them at runtime.
+- `GZ_SIM_SYSTEM_PLUGIN_PATH` - this appends `lib/pedsim_gz_plugin` so Gazebo can find the `ActorPosesPlugin` shared library at runtime.
+
+`GZ_SIM_RESOURCE_PATH` is deliberately not set: the world file is passed to `gz_sim.launch.py` by absolute path, and the actor meshes are referenced by absolute `file://` URIs resolved through the ament index, so Gazebo never has to search for them.
 
 The two template files are:
 
