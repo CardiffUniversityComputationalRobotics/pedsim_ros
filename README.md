@@ -17,21 +17,24 @@ ROS 2 packages for a 2D pedestrian simulator based on the social force model of 
 
 ## Requirements
 
-This branch targets **ROS 2 Jazzy** and **Gazebo Sim Harmonic**. The branch name `gz-humble-devel` is historical and predates the Jazzy migration.
+These packages target **ROS 2 Jazzy** on Ubuntu 24.04, with **Gazebo Sim Harmonic** for the physics integration.
 
 - ROS 2 Jazzy with the visualization stack (`rviz2`, `rviz_default_plugins`)
-- Gazebo Sim Harmonic (`gz-sim8`, `gz-transport13`, `gz-msgs10`, `gz-math7`, `gz-common5`, `gz-plugin2`) and `ros_gz`
+- Gazebo Sim Harmonic and `ros_gz`
 - A C++17 compiler
-- Qt5 and Boost (installed by `rosdep`)
+- Qt5 and Boost
 
-Other branches:
+Everything below `ros_gz` is pulled in by `rosdep`. On Jazzy the Gazebo libraries come from the `gz_*_vendor` packages rather than a system Gazebo install:
 
-| Branch | Target |
-| --- | --- |
-| `gz-humble-devel` | ROS 2 Jazzy + Gazebo Sim Harmonic (this branch) |
-| `humble-devel` | ROS 2 Humble + Gazebo Classic |
-| `noetic-devel` | ROS 1 Noetic |
-| `melodic-devel` | ROS 1 Melodic |
+| Library | Version on Jazzy | Provided by |
+| --- | --- | --- |
+| `gz-sim8` | 8.x | `ros-jazzy-gz-sim-vendor` |
+| `gz-transport13` | 13.x | `ros-jazzy-gz-transport-vendor` |
+| `gz-msgs10` | 10.x | `ros-jazzy-gz-msgs-vendor` |
+| `gz-math7` | 7.x | `ros-jazzy-gz-math-vendor` |
+| `gz-common5` | 5.x | `ros-jazzy-gz-common-vendor` |
+| `gz-plugin2` | 2.x | `ros-jazzy-gz-plugin-vendor` |
+| `gz-cmake3` | 3.x | `ros-jazzy-gz-cmake-vendor` |
 
 ## Installation
 
@@ -74,7 +77,7 @@ The `libpedsim` core is vendored under `3rdparty/`, so a plain clone is enough â
 source /opt/ros/jazzy/setup.bash
 
 mkdir -p ~/pedsim_ws/src && cd ~/pedsim_ws/src
-git clone https://github.com/CardiffUniversityComputationalRobotics/pedsim_ros.git
+git clone -b jazzy https://github.com/CardiffUniversityComputationalRobotics/pedsim_ros.git
 
 cd ~/pedsim_ws
 rosdep install --from-paths src --ignore-src -r -y

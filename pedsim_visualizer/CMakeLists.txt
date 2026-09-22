@@ -6,7 +6,6 @@ set(CMAKE_BUILD_TYPE DEBUG)
 
 set(dependencies
   rclcpp
-  rclpy
   std_msgs
   pedsim_msgs
   pedsim_utils
@@ -16,14 +15,11 @@ set(dependencies
 
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
-find_package(rclpy REQUIRED)
 find_package(std_msgs REQUIRED)
 find_package(pedsim_msgs REQUIRED)
 find_package(pedsim_utils REQUIRED)
-find_package(std_srvs REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(visualization_msgs REQUIRED)
-find_package(Boost REQUIRED)
 
 ################################################
 ## Declare ROS dynamic reconfigure parameters ##
