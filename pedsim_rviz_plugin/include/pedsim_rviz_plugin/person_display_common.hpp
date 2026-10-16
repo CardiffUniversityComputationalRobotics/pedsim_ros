@@ -39,8 +39,8 @@
 #include <geometry_msgs/msg/twist.hpp>
 #include <rviz_common/message_filter_display.hpp>
 
-#include <OGRE/OgreSceneNode.h>
-#include <OGRE/OgreSceneManager.h>
+#include <OgreSceneNode.h>
+#include <OgreSceneManager.h>
 #include "visuals/person_visual.hpp"
 #include "visuals/text_node.hpp"
 #include "visuals/covariance_visual.hpp"

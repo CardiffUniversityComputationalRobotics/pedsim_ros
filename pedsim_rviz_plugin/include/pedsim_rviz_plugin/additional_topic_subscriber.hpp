@@ -44,8 +44,8 @@
 #include <boost/bind.hpp>
 #include <boost/function.hpp>
 #include <iostream>
-#include <OGRE/OgreSceneManager.h>
-#include <OGRE/OgreSceneNode.h>
+#include <OgreSceneManager.h>
+#include <OgreSceneNode.h>
 #endif
 
 #include <rviz/display.h>
