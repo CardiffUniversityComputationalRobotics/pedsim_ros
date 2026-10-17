@@ -76,6 +76,9 @@ namespace PedsimGazeboPlugin
 
     private: pedsim_msgs::msg::AgentStates::SharedPtr pedsim_agents_info;
 
+    // Actor name -> entity, rebuilt every PreUpdate from the actor entities
+    private: std::unordered_map<std::string, gz::sim::Entity> actor_entities_;
+
     // Move actors
     private: void SetActorPose(gz::sim::EntityComponentManager &ecm,
                               const std::string &actorName,
