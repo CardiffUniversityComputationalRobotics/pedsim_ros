@@ -11,15 +11,15 @@ GZ_ADD_PLUGIN(
     PedsimGazeboPlugin::ActorPosesPlugin,
     gz::sim::System,
     PedsimGazeboPlugin::ActorPosesPlugin::ISystemConfigure,
-    PedsimGazeboPlugin::ActorPosesPlugin::ISystemPreUpdate
-)
+    PedsimGazeboPlugin::ActorPosesPlugin::ISystemPreUpdate)
 
 using namespace std::chrono_literals;
 
-namespace PedsimGazeboPlugin 
+namespace PedsimGazeboPlugin
 {
 
-    ActorPosesPlugin::ActorPosesPlugin(){
+    ActorPosesPlugin::ActorPosesPlugin()
+    {
     }
 
     ActorPosesPlugin::~ActorPosesPlugin()
@@ -36,9 +36,9 @@ namespace PedsimGazeboPlugin
     }
 
     void ActorPosesPlugin::Configure(const gz::sim::Entity &_entity,
-                    const std::shared_ptr<const sdf::Element> &sdf,
-                    gz::sim::EntityComponentManager &_ecm,
-                    gz::sim::EventManager &_eventManager)
+                                     const std::shared_ptr<const sdf::Element> &sdf,
+                                     gz::sim::EntityComponentManager &_ecm,
+                                     gz::sim::EventManager &_eventManager)
     {
         // Initialize ROS2
         if (!rclcpp::ok())
@@ -56,13 +56,12 @@ namespace PedsimGazeboPlugin
             std::bind(&ActorPosesPlugin::OnRosMsg, this, std::placeholders::_1));
 
         // Start ROS2 spinning in a separate thread
-        ros_spin_thread_ = std::make_shared<std::thread>([this]() {
-            rclcpp::spin(ros_node_);
-        });
+        ros_spin_thread_ = std::make_shared<std::thread>([this]()
+                                                         { rclcpp::spin(ros_node_); });
     }
 
     void ActorPosesPlugin::PreUpdate(const gz::sim::UpdateInfo &_info,
-                            gz::sim::EntityComponentManager &_ecm)
+                                     gz::sim::EntityComponentManager &_ecm)
     {
         if (_info.paused)
         {
@@ -80,6 +79,19 @@ namespace PedsimGazeboPlugin
             return;
         }
 
+        // EntityByComponents(Name) scanned every named entity in the
+        // world per agent per physics step (~1.35 ms/step in office.world);
+        // index only the actors, rebuilt each step so spawns/removals are seen.
+        actor_entities_.clear();
+        _ecm.Each<gz::sim::components::Actor, gz::sim::components::Name>(
+            [&](const gz::sim::Entity &_entity,
+                const gz::sim::components::Actor *,
+                const gz::sim::components::Name *_name) -> bool
+            {
+                actor_entities_[_name->Data()] = _entity;
+                return true;
+            });
+
         for (const auto &agent_state : agents_info->agent_states)
         {
             std::string agentName = "agent_" + std::to_string(agent_state.id);
@@ -87,9 +99,9 @@ namespace PedsimGazeboPlugin
             gz::math::Pose3d newPose;
 
             gz::math::Quaterniond quatNewPose(agent_state.pose.orientation.w,
-                        agent_state.pose.orientation.x,
-                        agent_state.pose.orientation.y,
-                        agent_state.pose.orientation.z);
+                                              agent_state.pose.orientation.x,
+                                              agent_state.pose.orientation.y,
+                                              agent_state.pose.orientation.z);
             quatNewPose.Normalize();
             gz::math::Vector3d eulerNewPose = quatNewPose.Euler();
 
@@ -103,7 +115,6 @@ namespace PedsimGazeboPlugin
             // Instantiate SetTrajectoryPose to set the new trajectory
             SetActorPose(_ecm, agentName, newPose);
         }
-
     }
 
     void ActorPosesPlugin::OnRosMsg(const pedsim_msgs::msg::AgentStates::SharedPtr msg)
@@ -113,26 +124,15 @@ namespace PedsimGazeboPlugin
     }
 
     void ActorPosesPlugin::SetActorPose(gz::sim::EntityComponentManager &ecm,
-                                const std::string &actorName,
-                                const gz::math::Pose3d &newPose)
+                                        const std::string &actorName,
+                                        const gz::math::Pose3d &newPose)
     {
-        // Find the entity with the given name
-        gz::sim::Entity actorEntity = ecm.EntityByComponents(
-            gz::sim::components::Name(actorName));
-
-        if (actorEntity == gz::sim::kNullEntity)
+        auto it = actor_entities_.find(actorName);
+        if (it == actor_entities_.end())
         {
-            // std::cerr << "Actor \"" << actorName << "\" not found in the simulation." << std::endl;
             return;
         }
-
-        // Check if the entity has an Actor component
-        auto actorComp = ecm.Component<gz::sim::components::Actor>(actorEntity);
-        if (actorComp == nullptr)
-        {
-            std::cerr << "Entity \"" << actorName << "\" is not an actor." << std::endl;
-            return;
-        }
+        gz::sim::Entity actorEntity = it->second;
 
         // Check if the actor already has a Pose component
         auto poseComp = ecm.Component<gz::sim::components::Pose>(actorEntity);
@@ -149,6 +149,6 @@ namespace PedsimGazeboPlugin
 
         // Mark the component as changed to ensure the update is processed
         ecm.SetChanged(actorEntity, gz::sim::components::Pose::typeId,
-                    gz::sim::ComponentState::OneTimeChange);
+                       gz::sim::ComponentState::OneTimeChange);
     }
-}  // namespace PedsimGazeboPlugin
+} // namespace PedsimGazeboPlugin
