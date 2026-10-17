@@ -6,6 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
+find_package(ament_index_cpp REQUIRED)
 find_package(gz-transport13 REQUIRED)
 find_package(gz-msgs10 REQUIRED)
 find_package(gz-math7 REQUIRED)
@@ -32,6 +33,7 @@ target_include_directories(
 )
 ament_target_dependencies(ActorPosesPlugin
   rclcpp
+  ament_index_cpp
   gz-sim${GZ_SIM_VER}
   tf2
   tf2_geometry_msgs
@@ -49,6 +51,7 @@ target_include_directories(pedsim_actor_spawner PUBLIC
   $<INSTALL_INTERFACE:include>)
 ament_target_dependencies(pedsim_actor_spawner
   rclcpp
+  ament_index_cpp
   gz-transport13
   gz-sim${GZ_SIM_VER}
   gz-msgs10

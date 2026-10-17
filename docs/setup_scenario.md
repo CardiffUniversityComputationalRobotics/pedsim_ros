@@ -32,6 +32,7 @@ The attributes correspond to:
 - `x`: position of the waypoint in the x-axis.
 - `y`: position of the waypoint in the y-axis.
 - `r`: radius tolerance of the waypoint.
+- `b` (default: 0): waypoint behavior, `0` SIMPLE, `1` SOURCE, `2` SINK.
 
 ### Queue
 
@@ -92,14 +93,31 @@ The different attributes are defined below:
   - ADULT/0 or CHILD/1: agent moves continuously.
   - ROBOT/2: agent is considered as a robot.
   - ELDER/3: agent may stand still sometimes.
+
+  Note that these map to `Ped::Tagent::AgentType`, which is also what the `type` field of [AgentState.msg](../pedsim_msgs/msg/AgentState.msg) carries.
 - `random` (default: 0): if set to 1, the waypoints and queues are assigned randomly to the agent.
 - `staticagent` (default: 0): if set to 1, the agent is static.
 - `orientation` (default: 0): if the agent is static, the orientation can be defined.
 
 **Note:** even if the agent is defined as static, define at least two dummy waypoints for the agent. Otherwise, currently the program crashes.
 
+### Source
+
+A source behaves like an `agent` element, but additionally registers a spawn area: agents that reach a SINK waypoint are respawned here, so the crowd is continuously replenished.
+
+Example:
+
+```xml
+<source x="-10.2" y="-1.2" n="5" dx="2" dy="2" type="0">
+    <addwaypoint id="middle_hall"/>
+    <addwaypoint id="end_hall"/>
+</source>
+```
+
+The `x`, `y`, `n`, `dx`, `dy` and `type` attributes mean the same as for `agent`. Unlike `agent`, a source does not accept `random`, `staticagent` or `orientation`.
+
 ## Creating a scenario
 
-As shown before, the scenario `.xml` can be done by hand, however, the easiest way of creating a scenario depending on its complexity, is using the package [ros_maps_to_pedsim](https://github.com/CardiffUniversityComputationalRobotics/ros_maps_to_pedsim). For that a `launch' file must be configured as in [ros_maps_to_pedsim.launch](<[../pedsim_simulator/launch/ros_maps_to_pedsim.launch](https://github.com/CardiffUniversityComputationalRobotics/pedsim_ros/blob/noetic-devel/pedsim_simulator/launch/ros_maps_to_pedsim.launch)>).
+As shown before, the scenario `.xml` can be written by hand. For anything non-trivial the easiest way is the [ros_maps_to_pedsim](https://github.com/CardiffUniversityComputationalRobotics/ros_maps_to_pedsim) package, which turns an occupancy map into the `obstacle` elements of a scenario. Configure `map_path`, `map_name`, `scenario_path` and `scenario_name` in its launch file so the obstacles are read from the map and written to a scenario in the directory you choose. Agents can also be added by configuring a `.yaml`.
 
-There `map_path`, `map_name`, `scenario_path` and `scenario_name` must be configured so that the obstacles in the scenario are defined from a map and saved as an scenario in a defined directory. Agents can also be added by configuring a `.yaml`.
+The reverse direction is available here: `pedsim_xml_to_occ_map` renders a scenario's obstacles into a `.pgm` / `.yaml` map pair. See the [root README](../README.md).

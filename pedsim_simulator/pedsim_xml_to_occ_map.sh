@@ -1,6 +1,6 @@
 #!/bin/bash
 # source ros2 installation
-source /opt/ros/humble/setup.bash
+source /opt/ros/jazzy/setup.bash
 source ../install/setup.bash
 
 EXAMPLE_SCENARIOS="scenarios/*.xml"

@@ -1,20 +1,35 @@
 <?xml version="1.0"?>
-<package format="2">
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
   <name>pedsim_gz_plugin</name>
   <version>1.0.0</version>
-  <description>The pedsim_gz_plugin package</description>
+  <description>
+    Gazebo Sim Harmonic integration for pedsim: spawns one actor per simulated agent and drives
+    their poses from /pedsim_simulator/simulated_agents
+  </description>
 
-  <maintainer email="user@example.com">User Name</maintainer>
+  <maintainer email="silvas1@cardiff.ac.uk">Steven A. Silva</maintainer>
   <license>Apache License 2.0</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
+
   <depend>rclcpp</depend>
+  <depend>ament_index_cpp</depend>
   <depend>tf2</depend>
   <depend>tf2_geometry_msgs</depend>
+  <depend>tinyxml2_vendor</depend>
   <depend>pedsim_msgs</depend>
+  <depend>pedsim_simulator</depend>
+
   <depend>ros_gz</depend>
   <depend>ros_gz_sim</depend>
-  <depend>pedsim_simulator</depend>
+  <depend>gz_cmake_vendor</depend>
+  <depend>gz_common_vendor</depend>
+  <depend>gz_math_vendor</depend>
+  <depend>gz_msgs_vendor</depend>
+  <depend>gz_plugin_vendor</depend>
+  <depend>gz_sim_vendor</depend>
+  <depend>gz_transport_vendor</depend>
 
   <export>
     <build_type>ament_cmake</build_type>

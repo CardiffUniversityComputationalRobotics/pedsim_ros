@@ -1,202 +1,269 @@
 # Pedestrian Simulator
 
-<img src=https://github.com/srl-freiburg/pedsim_ros/blob/master/pedsim_simulator/images/crowd1.png width=400/> | <img src=https://github.com/srl-freiburg/pedsim_ros/blob/master/pedsim_simulator/images/costmap.png width=400/>
+<img src=pedsim_simulator/images/crowd1.png width=400/> | <img src=pedsim_simulator/images/costmap.png width=400/>
 
-ROS packages for a 2D pedestrian simulator based on social force
-model of [Helbing et. al](http://arxiv.org/pdf/cond-mat/9805244.pdf). The implementation is based on an extended version of Christian Gloor's [libpedsim](http://pedsim.silmaril.org/) library which has been extended to include additional behaviors and activities. This packages is useful for robot navigation experiments with crowded scenes which are hard to acquire in practice.
+ROS 2 packages for a 2D pedestrian simulator based on the social force model of [Helbing et. al](http://arxiv.org/pdf/cond-mat/9805244.pdf). The implementation is based on an extended version of Christian Gloor's [libpedsim](http://pedsim.silmaril.org/) library which has been extended to include additional behaviors and activities. These packages are useful for robot navigation experiments with crowded scenes which are hard to acquire in practice.
 
 ## Features
 
-- Individual walking using social force model for very large crowds in real time
+- Individual walking using the social force model for very large crowds in real time
 - Group walking using the extended social force model
 - Individual static social agents
-- Individual frame following social agent
-- Social activities simulation
-- Sensors simulation (point clouds in robot frame for people and walls)
+- Frozen agent detection and recovery (see [frozen agent solution](pedsim_simulator/frozen_agent_solution.md))
+- Social activities simulation (queues, attractions, shopping)
 - XML based scene design
-- Extensive visualization using Rviz
-- Option to connect with gazebo for physics reasoning
+- Visualization in RViz
+- Spawning and driving the agents as actors in Gazebo Sim
 
 ## Requirements
 
-- ROS with the visualization stack (currently tested on `hydro`, `indigo`, `kinetic` ). For `melodic`, see the branch `melodic-devel`
-- C++11 compiler and for `noetic`, see the branch `noetic-devel`.
+This branch targets **ROS 2 Jazzy** and **Gazebo Sim Harmonic**. The branch name `gz-humble-devel` is historical and predates the Jazzy migration.
 
-- ROS2 with the visualization stack (currently tested on `humble` )
-- C++14 compiler and for `humble`, see the branch `gz-humble-devel`(see the branch `humble-devel` for Gazebo Classic implementation).
+- ROS 2 Jazzy with the visualization stack (`rviz2`, `rviz_default_plugins`)
+- Gazebo Sim Harmonic (`gz-sim8`, `gz-transport13`, `gz-msgs10`, `gz-math7`, `gz-common5`, `gz-plugin2`) and `ros_gz`
+- A C++17 compiler
+- Qt5 and Boost (installed by `rosdep`)
+
+Other branches:
+
+| Branch | Target |
+| --- | --- |
+| `gz-humble-devel` | ROS 2 Jazzy + Gazebo Sim Harmonic (this branch) |
+| `humble-devel` | ROS 2 Humble + Gazebo Classic |
+| `noetic-devel` | ROS 1 Noetic |
+| `melodic-devel` | ROS 1 Melodic |
 
 ## Installation
 
-The default version is now `noetic-devel`.
+### 1. ROS 2 Jazzy
+
+If you do not have it yet, follow the [official Jazzy installation guide](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html) (Ubuntu 24.04). Install `ros-jazzy-desktop` so RViz is included:
+
+```bash
+sudo apt install ros-jazzy-desktop
+```
+
+### 2. Gazebo Sim Harmonic
+
+On Jazzy, Gazebo Harmonic is provided by the `gz_*_vendor` packages and comes in with `ros_gz`. You do **not** need to add the OSRF Gazebo apt repository:
+
+```bash
+sudo apt install ros-jazzy-ros-gz
+```
+
+Check that it worked — this should print `8.x`:
+
+```bash
+source /opt/ros/jazzy/setup.bash
+gz sim --versions
+```
+
+### 3. Build tools
+
+```bash
+sudo apt install python3-rosdep python3-colcon-common-extensions git
+sudo rosdep init   # skip this if you have run it before
+rosdep update
+```
+
+### 4. Clone and build
+
+The `libpedsim` core is vendored under `3rdparty/`, so a plain clone is enough — there are no submodules to initialise.
+
+```bash
+source /opt/ros/jazzy/setup.bash
+
+mkdir -p ~/pedsim_ws/src && cd ~/pedsim_ws/src
+git clone https://github.com/CardiffUniversityComputationalRobotics/pedsim_ros.git
+
+cd ~/pedsim_ws
+rosdep install --from-paths src --ignore-src -r -y
+colcon build --symlink-install
+```
+
+`rosdep` pulls in the remaining dependencies declared by the packages: Qt5, Boost, `tf2_ros`, `tinyxml2_vendor` and the Gazebo vendor packages.
+
+Source the workspace in **every** terminal you use below:
+
+```bash
+source ~/pedsim_ws/install/setup.bash
+```
+
+## Verify the installation
+
+Three checks, smallest first. If one fails, the later ones will too, so work through them in order.
+
+### 1. Simulator only (no GUI)
+
+```bash
+ros2 launch pedsim_simulator simulator_launch.py
+```
+
+In a second terminal:
+
+```bash
+source ~/pedsim_ws/install/setup.bash
+ros2 topic list | grep pedsim
+```
+
+You should see the five simulator topics:
 
 ```
-cd [workspace]/src
-https://github.com/CardiffUniversityComputationalRobotics/pedsim_ros
-colcon build
+/pedsim_simulator/robot_position
+/pedsim_simulator/simulated_agents
+/pedsim_simulator/simulated_groups
+/pedsim_simulator/simulated_walls
+/pedsim_simulator/simulated_waypoints
 ```
+
+The default scenario is `office-cubicles.xml`, which defines 14 agents, 11 waypoints and 20 obstacles. Confirm they are being simulated and moving:
+
+```bash
+# one message: 14 entries under agent_states, each with a pose and a twist
+ros2 topic echo /pedsim_simulator/simulated_agents --once
+
+# should settle around 25 Hz, matching the update_rate parameter
+ros2 topic hz /pedsim_simulator/simulated_agents
+```
+
+If `pose` changes between messages and `social_state` reads `individual_moving`, the social force model is running.
+
+### 2. With RViz
+
+```bash
+ros2 launch pedsim_simulator house_demo_launch.py use_rviz:=True
+```
+
+RViz opens with `pedsim_simulator/rviz/pedsim.rviz`. You should see the walls of the `tb3_house_demo_crowd` scenario and its 6 agents walking between waypoints. This also exercises `pedsim_visualizer` and the `TrackedPersons` display from `pedsim_rviz_plugin`.
+
+### 3. With Gazebo Sim
+
+```bash
+ros2 launch pedsim_gz_plugin pedsim_demo.launch.py
+```
+
+The Gazebo window opens on an empty world and, after a couple of seconds, one actor per agent is spawned and starts moving. Press the play button if the simulation starts paused — `ActorPosesPlugin` does not update poses while paused.
+
+Confirm the actors exist:
+
+```bash
+gz model --list        # expect agent_0, agent_1, ...
+```
+
+The spawner logs `Spawned all N PedSim actors ...` and then exits on purpose; that is not an error. This demo does not start RViz, so run `ros2 launch pedsim_visualizer visualizer_launch.py` separately if you want markers as well.
+
+### Troubleshooting
+
+| Symptom | Likely cause |
+| --- | --- |
+| `package 'pedsim_simulator' not found` | The workspace is not sourced in that terminal. |
+| Gazebo opens but no actors appear | `pedsim_actor_spawner` is not running, or its `world_name` does not match `<world name="...">` in your SDF. |
+| Actors appear but never move | `ActorPosesPlugin` is missing from the world file, or the simulation is paused. |
+| `Failed to load plugin ActorPosesPlugin` | The workspace is not sourced, so `GZ_SIM_SYSTEM_PLUGIN_PATH` does not include `lib/pedsim_gz_plugin`. |
+| RViz reports an unknown display | The config uses a display that is not ported — see the [plugin README](pedsim_rviz_plugin/README.md). |
+
+## Packages
+
+| Package | Contents |
+| --- | --- |
+| [`pedsim_simulator`](pedsim_simulator) | The simulator node, scenarios, maps and RViz configs |
+| [`pedsim_gz_plugin`](pedsim_gz_plugin/README.md) | Gazebo Sim actor spawner and pose plugin |
+| [`pedsim_visualizer`](pedsim_visualizer) | Converts simulator output into RViz markers and tracked persons/groups |
+| [`pedsim_rviz_plugin`](pedsim_rviz_plugin/README.md) | RViz displays for tracked persons |
+| [`pedsim_tf2`](pedsim_tf2) | Publishes a TF frame per agent |
+| [`pedsim_msgs`](pedsim_msgs) / [`pedsim_srvs`](pedsim_srvs) | Message and service definitions |
+| [`pedsim_utils`](pedsim_utils) | Shared helpers |
+| `3rdparty/libpedsim` | The upstream social force model library |
 
 ## Usage instructions
-**Note:** currently `/pedbot` is not working.
+
+**Note:** `/pedbot` is not available in this branch.
 
 ### Simulate pedestrians
 
-To start simulating people, the launch file `simulator.launch` in the package `pedsim_simulator` is used. This launch file starts a `/pedsim_simulator` node. The published and subscribed topics are described below:
+To start simulating people, use the launch file `simulator_launch.py` in the package `pedsim_simulator`. It starts a `/pedsim_simulator` node.
+
+```bash
+ros2 launch pedsim_simulator simulator_launch.py
+```
+
+To also start the visualizer and RViz, use `house_demo_launch.py` instead:
+
+```bash
+ros2 launch pedsim_simulator house_demo_launch.py use_rviz:=True
+```
+
+#### Launch arguments
+
+`simulator_launch.py`:
+
+- `namespace` (default: `""`) — top-level namespace.
+- `scene_file` (default: `pedsim_simulator/scenarios/office-cubicles.xml`) — scenario to load.
+- `config_file` (default: `pedsim_simulator/config/params.yaml`) — parameter file.
+- `run_pedsim_tf2` (default: `False`) — also start `pedsim_tf2_node`.
+- `use_sim_time` (default: `False`) — use `/clock` from Gazebo or another simulated time source.
+
+`house_demo_launch.py` additionally accepts `frame_id` (default: `map`), `use_rviz` (default: `False`) and `rviz` (path to an RViz config, default `pedsim_simulator/rviz/pedsim.rviz`).
 
 #### Published topics
 
-- /pedsim_simulator/parameter_descriptions ([dynamic_reconfigure/ConfigDescription](http://docs.ros.org/en/noetic/api/dynamic_reconfigure/html/msg/ConfigDescription.html))
-- /pedsim_simulator/parameter_updates ([dynamic_reconfigure/ConfigDescription](http://docs.ros.org/en/noetic/api/dynamic_reconfigure/html/msg/ConfigDescription.html))
-- /pedsim_simulator/robot_position ([nav_msgs/Odometry](http://docs.ros.org/en/noetic/api/nav_msgs/html/msg/Odometry.html))
-- /pedsim_simulator/simulated_agents ([pedsim_msgs/AgentStates](https://github.com/CardiffUniversityComputationalRobotics/pedsim_ros/blob/master/pedsim_msgs/msg/AgentStates.msg))
-- /pedsim_simulator/simlated_groups ([pedsim_msgs/AgentGroups](https://github.com/CardiffUniversityComputationalRobotics/pedsim_ros/blob/master/pedsim_msgs/msg/AgentGroups.msg))
-- /pedsim_simulator/simulated_walls ([pedsim_msgs/LineObstacles](https://github.com/CardiffUniversityComputationalRobotics/pedsim_ros/blob/master/pedsim_msgs/msg/LineObstacles.msg))
-- /pedsim_simulator/simulated_waypoints ([pedsim_msgs/Waypoints](https://github.com/CardiffUniversityComputationalRobotics/pedsim_ros/blob/master/pedsim_msgs/msg/Waypoints.msg))
+- `/pedsim_simulator/simulated_agents` ([pedsim_msgs/AgentStates](pedsim_msgs/msg/AgentStates.msg))
+- `/pedsim_simulator/simulated_groups` ([pedsim_msgs/AgentGroups](pedsim_msgs/msg/AgentGroups.msg))
+- `/pedsim_simulator/simulated_walls` ([pedsim_msgs/LineObstacles](pedsim_msgs/msg/LineObstacles.msg))
+- `/pedsim_simulator/simulated_waypoints` ([pedsim_msgs/Waypoints](pedsim_msgs/msg/Waypoints.msg))
+- `/pedsim_simulator/robot_position` ([nav_msgs/Odometry](https://docs.ros.org/en/jazzy/p/nav_msgs/interfaces/msg/Odometry.html))
 
 #### Subscribed topics
 
-- /tf ([tf2_msgs/TFMessage](http://docs.ros.org/en/melodic/api/tf2_msgs/html/msg/TFMessage.html))
+- `/tf` ([tf2_msgs/TFMessage](https://docs.ros.org/en/jazzy/p/tf2_msgs/interfaces/msg/TFMessage.html)) — used to track the robot pose in `base_frame_id`.
 
 #### Services
 
-- /pedsim_simulator/pause_simulation ([std_srvs/Empty](http://docs.ros.org/en/api/std_srvs/html/srv/Empty.html))
-- /pedsim_simulator/unpause_simulation ([std_srvs/Empty](http://docs.ros.org/en/api/std_srvs/html/srv/Empty.html))
+- `/pedsim_simulator/pause_simulation` ([std_srvs/Empty](https://docs.ros.org/en/jazzy/p/std_srvs/interfaces/srv/Empty.html))
+- `/pedsim_simulator/unpause_simulation` ([std_srvs/Empty](https://docs.ros.org/en/jazzy/p/std_srvs/interfaces/srv/Empty.html))
 
 #### Parameters
 
-- output (string, default: screen)
+Defaults below are the node's own defaults. The shipped [`config/params.yaml`](pedsim_simulator/config/params.yaml) overrides several of them (`base_frame_id`, `max_robot_speed`, `robot_radius`, `agent_radius`), and the launch files pass a `config_file` by default, so those values win unless you supply your own file.
 
-  &emsp;If output desired from the node, can either be `screen` or `log`.
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `scene_file` | string | `""` | Scenario file defining agents, waypoints and obstacles. See [scenario setup](docs/setup_scenario.md). Set by the launch files. |
+| `odom_frame_id` | string | `odom` | Main reference frame for the position of the social agents. |
+| `base_frame_id` | string | `base_footprint` | Robot frame that pedsim treats as the robot's position. |
+| `groups_enabled` | bool | `true` | Simulate and publish group interactions. |
+| `max_robot_speed` | double | `1.5` | Maximum robot velocity when the robot is driven by the social force model. |
+| `update_rate` | double | `25.0` | Frequency (Hz) of the agent state update. Values `<= 0` fall back to `25.0`. |
+| `simulation_factor` | double | `1.0` | Time factor between real time and simulated time. Negative values fall back to `1.0`. |
+| `op_mode` | int | `1` | Robot control mode: `0` controlled, `1` teleoperation, `2` social drive. |
+| `queue_size` | int | `10` | Queue size of the node's publishers. `0` means an infinite queue. |
+| `robot_radius` | double | `0.35` | Radius used for the robot in the social force model. |
+| `agent_radius` | double | `0.35` | Radius used for the social agents. |
+| `force_social` | double | `10.0` | Magnitude of the force between social agents. |
+| `obstacle_offset_x` | double | `0.0` | Position offset of walls and other obstacles on the x-axis. |
+| `obstacle_offset_y` | double | `0.0` | Position offset of walls and other obstacles on the y-axis. |
+| `detect_frozen_agents` | bool | `false` | Detect agents stuck in place and reassign them to a random waypoint. |
 
-- kbd_teleop (bool, default: false)
+### Spawn agents in Gazebo Sim
 
-  &emsp;If set to True, a keyboard teleop is initialized in the terminal.
+See the [`pedsim_gz_plugin` README](pedsim_gz_plugin/README.md) for the full setup. The short version — run the ready-made demo:
 
-- rqt_teleop (bool, default: false)
+```bash
+ros2 launch pedsim_gz_plugin pedsim_demo.launch.py
+```
 
-  &emsp;If set to True, a new rqt teleop window is opened.
+To wire it up yourself, start the spawner node, which creates one Gazebo actor per simulated agent:
 
-- scene_file (string, default: pedsim_simulator/scenarios/social_contexts.xml)
-
-  &emsp;Scenario file in which social agents are defined along with their waypoints and obstacles as well as other configurations. To see how a scenario file is defined, check [scenario setup](https://github.com/CardiffUniversityComputationalRobotics/pedsim_ros/blob/noetic-devel/docs/setup_scenario.md).
-
-- with_robot (bool, default: true)
-
-  &emsp;If robot should be spawned and considered by the social agents.
-
-- simulation_factor (double, default: 1)
-
-  &emsp;The time factor between real time and the simulation.
-
-- update_rate (double, default: 25)
-
-  &emsp;Frequency of the social agents state update.
-
-- default_queue_size (int, default: 10)
-
-  &emsp;Queue size of the publishers in the node.
-
-- max_robot_speed (double, default: 1.5)
-
-  &emsp;Maximum velocity of the robot if controlled by the social force model in pedsim. (Currently not working)
-
-- robot_mode (int, default: 1)
-
-  &emsp;This value can be: 0 - controlled | 1 - teleoperation | 3 - social drive.
-
-- enable_groups (bool, default: true)
-
-  &emsp;If set to true, group interactions are simulated and published.
-
-- pose_initial_x (double, default: 5.0)
-
-  &emsp;The initial position of the robot in the x-axis.
-
-- pose_initial_y (double, default: 5.0)
-
-  &emsp;The initial position of the robot in the y-axis.
-
-- pose_initial_theta (double, default: 0.0)
-
-  &emsp;The initial orientation of the robot.
-
-- detect_frozen_agents (bool, default: true)
-
-  &emsp;If set to true, the social agents are analyzed and identified when they have been stuck in a place and then assigned to a random waypoint.
-
-- force_obstacle (double, default: 10.0)
-
-  &emsp;Defines the force factor magnitude coming from obstacles.
-
-- sigma_obstacle (double, default: 0.2)
-
-  &emsp;Corresponds to the range of interaction with obstacles.
-
-- force_social (double, default: 5.1)
-
-  &emsp;Defines the force factor magnitude coming from social agents.
-
-- force_group_gaze (double, default: 3.0)
-
-  &emsp;Not used.
-
-- force_group_coherence (double, default: 3.0)
-
-  &emsp;Not used.
-
-- force_group_repulsion (double, default: 1.0)
-
-  &emsp;Not used.
-
-- force_random (double, default: 0.1)
-
-  &emsp;Not used.
-
-- force_wall (double, default: 2.0)
-
-  &emsp;Not used.
-
-- frame_id (string, default: odom)
-
-  &emsp;Main reference frame for the position of social agents.
-
-- robot_base_frame_id (string, default: base_footprint)
-
-  &emsp;Main robot frame to be considered as the robot's position by pedsim.
-
-- obstacle_offset_x (double, default: 0.0)
-
-  &emsp;Walls and other obstacles position offset in the x-axis.
-
-- obstacle_offset_y (double, default: 0.0)
-
-  &emsp;Walls and other obstacles position offset in the x-axis.
-
-- world_frame (string, default: odom)
-
-  &emsp;Main frame in the tree.
-
-- robot_frame (string, default: base_footprint)
-
-  &emsp;Robot frame transform published by pedsim.
-
-- publish_tf (string, default: true)
-
-  &emsp;Publishes transform of the robot_frame, if set to false, the transform has to be published manually.
-
-### Spawn agents in gazebo
-
-To make social agents appear in gazebo and move around, some other steps are required. First, run the `WorldGenerator.cpp` node from package `pedsim_gz_plugin` as follows:
-
-```xml
+```python
 Node(
     package="pedsim_gz_plugin",
-    executable="pedsim_world_generator",
-    name="pedsim_world_generator",
+    executable="pedsim_actor_spawner",
+    name="pedsim_actor_spawner",
     output="both",
 )
 ```
 
-Second, in the `*.sdf` file used, the following an Actor Poses plugin must be added as follows (check [empy_world.py](https://github.com/CardiffUniversityComputationalRobotics/pedsim_ros/blob/gz-humble-devel/pedsim_gz_plugin/worlds/empty_world.sdf)):
+and add the Actor Poses plugin to the `*.sdf` world you are using, so the actors follow the simulated agents (see [empty_world.sdf](pedsim_gz_plugin/worlds/empty_world.sdf)):
 
 ```xml
 <plugin
@@ -207,22 +274,48 @@ Second, in the `*.sdf` file used, the following an Actor Poses plugin must be ad
 
 ### Visualize pedestrians
 
-For visualization of the social agents in rviz, it is important to run the node `pedsim_visualizer_node` from the package `pedsim_visualizer`.
+To visualize the social agents in RViz, run the node `pedsim_visualizer_node` from the package `pedsim_visualizer`:
+
+```bash
+ros2 launch pedsim_visualizer visualizer_launch.py
+```
+
+#### Parameters
+
+- `frame_id` (string, default: `map`) — frame the markers are published in.
+- `walls_resolution` (double, default: `1.0`; the launch file passes `0.2`) — spacing of the points used to draw walls.
 
 #### Published topics
 
-- /pedsim_visualizer/forces ([visualization_msgs/MarkerArray](http://docs.ros.org/en/noetic/api/visualization_msgs/html/msg/MarkerArray.html))
-- /pedsim_visualizer/tracked_groups ([pedsim_msgs/TrackedGroups](https://github.com/CardiffUniversityComputationalRobotics/pedsim_ros/blob/master/pedsim_msgs/msg/TrackedGroups.msg))
-- /pedsim_visualizer/tracked_persons ([pedsim_msgs/TrackedPersons](https://github.com/CardiffUniversityComputationalRobotics/pedsim_ros/blob/master/pedsim_msgs/msg/TrackedPersons.msg))
-- /pedsim_visualizer/walls ([visualization_msgs/Marker](http://docs.ros.org/en/noetic/api/visualization_msgs/html/msg/Marker.html))
-- /pedsim_visualizer/waypoints ([visualization_msgs/MarkerArray](http://docs.ros.org/en/noetic/api/visualization_msgs/html/msg/MarkerArray.html))
+- `/pedsim_visualizer/walls` ([visualization_msgs/Marker](https://docs.ros.org/en/jazzy/p/visualization_msgs/interfaces/msg/Marker.html))
+- `/pedsim_visualizer/waypoints` ([visualization_msgs/MarkerArray](https://docs.ros.org/en/jazzy/p/visualization_msgs/interfaces/msg/MarkerArray.html))
+- `/pedsim_visualizer/tracked_persons` ([pedsim_msgs/TrackedPersons](pedsim_msgs/msg/TrackedPersons.msg))
+- `/pedsim_visualizer/tracked_groups` ([pedsim_msgs/TrackedGroups](pedsim_msgs/msg/TrackedGroups.msg))
 
 #### Subscribed topics
 
-- /pedsim_simulator/simulated_agents ([pedsim_msgs/AgentStates](https://github.com/CardiffUniversityComputationalRobotics/pedsim_ros/blob/master/pedsim_msgs/msg/AgentStates.msg))
-- /pedsim_simulator/simlated_groups ([pedsim_msgs/AgentGroups](https://github.com/CardiffUniversityComputationalRobotics/pedsim_ros/blob/master/pedsim_msgs/msg/AgentGroups.msg))
-- /pedsim_simulator/simulated_walls ([pedsim_msgs/LineObstacles](https://github.com/CardiffUniversityComputationalRobotics/pedsim_ros/blob/master/pedsim_msgs/msg/LineObstacles.msg))
-- /pedsim_simulator/simulated_waypoints ([pedsim_msgs/Waypoints](https://github.com/CardiffUniversityComputationalRobotics/pedsim_ros/blob/master/pedsim_msgs/msg/Waypoints.msg))
+- `/pedsim_simulator/simulated_agents` ([pedsim_msgs/AgentStates](pedsim_msgs/msg/AgentStates.msg))
+- `/pedsim_simulator/simulated_groups` ([pedsim_msgs/AgentGroups](pedsim_msgs/msg/AgentGroups.msg))
+- `/pedsim_simulator/simulated_walls` ([pedsim_msgs/LineObstacles](pedsim_msgs/msg/LineObstacles.msg))
+- `/pedsim_simulator/simulated_waypoints` ([pedsim_msgs/Waypoints](pedsim_msgs/msg/Waypoints.msg))
+
+### Publish a TF frame per agent
+
+`pedsim_tf2_node` broadcasts a transform `map -> agent_<id>` for every simulated agent. Enable it from the simulator launch file with `run_pedsim_tf2:=True`, or run it directly:
+
+```bash
+ros2 run pedsim_tf2 pedsim_tf2_node
+```
+
+### Convert a scenario into an occupancy map
+
+`pedsim_xml_to_occ_map` renders the obstacles of a scenario file into a `.pgm` / `.yaml` map pair:
+
+```bash
+ros2 run pedsim_simulator pedsim_xml_to_occ_map -i scenarios/office.xml -o maps/office -r 0.1
+```
+
+[`pedsim_xml_to_occ_map.sh`](pedsim_simulator/pedsim_xml_to_occ_map.sh) runs the conversion over a whole directory of scenarios.
 
 ## Licence
 
@@ -246,4 +339,4 @@ The package is a **work in progress** mainly used in research prototyping. Pull 
 
 ## Acknowledgements
 
-These packages have been developed in part during the EU FP7 project [SPENCER](spencer.eu)
+These packages have been developed in part during the EU FP7 project [SPENCER](http://www.spencer.eu)
