@@ -20,6 +20,7 @@ find_package(pedsim_msgs REQUIRED)
 find_package(pedsim_utils REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(visualization_msgs REQUIRED)
+find_package(tf2_ros REQUIRED)
 
 ################################################
 ## Declare ROS dynamic reconfigure parameters ##
@@ -38,10 +39,14 @@ add_executable(${EXECUTABLE_NAME}
 )
 ament_target_dependencies(${EXECUTABLE_NAME} ${dependencies})
 
+add_executable(tf_to_agents_node src/tf_to_agents_node.cpp)
+ament_target_dependencies(tf_to_agents_node rclcpp pedsim_msgs tf2_ros)
+
 install(DIRECTORY launch DESTINATION share/${PROJECT_NAME})
 
 install(TARGETS
   ${EXECUTABLE_NAME}
+  tf_to_agents_node
   ARCHIVE DESTINATION lib
   LIBRARY DESTINATION lib
   RUNTIME DESTINATION lib/${PROJECT_NAME}
