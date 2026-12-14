@@ -54,13 +54,13 @@ The spawner waits for the Gazebo entity-creation service `/world/<world_name>/cr
 
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `world_name` | string | `default` | Gazebo world name; used to build the `/world/<name>/create` service. Must match the `<world name="...">` in your SDF. |
+| `world_name` | string | `default` | Gazebo world name, used to build the `/world/<name>/create` service. Must match the `<world name="...">` in your SDF. |
 | `create_service_wait_timeout_sec` | double | `30.0` | How long to wait for the creation service before giving up on this attempt. |
 | `create_service_wait_poll_ms` | int | `250` | Polling interval while waiting for that service. |
 
 ## Meshes
 
-The actor skin and `walk` animation come from [`models/`](models). `generate_model_sdf()` currently pins every agent to `stand.dae`; the per-agent mesh selection (`walk.dae`, `walk-green.dae`, `walk-blue.dae`, `walk-red.dae`) is present but commented out in `src/PedsimActorSpawner.cpp`.
+The actor skin and `walk` animation come from [`models/`](models). `generate_model_sdf()` currently pins every agent to `stand.dae`, and the per-agent mesh selection (`walk.dae`, `walk-green.dae`, `walk-blue.dae`, `walk-red.dae`) is present but commented out in `src/PedsimActorSpawner.cpp`.
 
 ## Known limitations
 

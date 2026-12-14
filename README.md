@@ -77,7 +77,7 @@ The `libpedsim` core is vendored under `3rdparty/`, so a plain clone is enough �
 source /opt/ros/jazzy/setup.bash
 
 mkdir -p ~/pedsim_ws/src && cd ~/pedsim_ws/src
-git clone -b jazzy https://github.com/CardiffUniversityComputationalRobotics/pedsim_ros.git
+git clone https://github.com/CardiffUniversityComputationalRobotics/pedsim_ros.git
 
 cd ~/pedsim_ws
 rosdep install --from-paths src --ignore-src -r -y
@@ -153,7 +153,7 @@ Confirm the actors exist:
 gz model --list        # expect agent_0, agent_1, ...
 ```
 
-The spawner logs `Spawned all N PedSim actors ...` and then exits on purpose; that is not an error. This demo does not start RViz, so run `ros2 launch pedsim_visualizer visualizer_launch.py` separately if you want markers as well.
+The spawner logs `Spawned all N PedSim actors ...` and then exits on purpose, which is not an error. This demo does not start RViz, so run `ros2 launch pedsim_visualizer visualizer_launch.py` separately if you want markers as well.
 
 ### Troubleshooting
 
@@ -180,7 +180,7 @@ The spawner logs `Spawned all N PedSim actors ...` and then exits on purpose; th
 
 ## Usage instructions
 
-**Note:** `/pedbot` is not available in this branch.
+**Note:** `/pedbot` is not available in this version.
 
 ### Simulate pedestrians
 
@@ -205,6 +205,7 @@ ros2 launch pedsim_simulator house_demo_launch.py use_rviz:=True
 - `config_file` (default: `pedsim_simulator/config/params.yaml`) — parameter file.
 - `run_pedsim_tf2` (default: `False`) — also start `pedsim_tf2_node`.
 - `use_sim_time` (default: `False`) — use `/clock` from Gazebo or another simulated time source.
+- `seed` (default: `-1`) — seed of the crowd's random draws, where `-1` leaves them unseeded. `benchmark.launch.py` forwards its own `seed`.
 
 `house_demo_launch.py` additionally accepts `frame_id` (default: `map`), `use_rviz` (default: `False`) and `rviz` (path to an RViz config, default `pedsim_simulator/rviz/pedsim.rviz`).
 
@@ -245,7 +246,8 @@ Defaults below are the node's own defaults. The shipped [`config/params.yaml`](p
 | `force_social` | double | `10.0` | Magnitude of the force between social agents. |
 | `obstacle_offset_x` | double | `0.0` | Position offset of walls and other obstacles on the x-axis. |
 | `obstacle_offset_y` | double | `0.0` | Position offset of walls and other obstacles on the y-axis. |
-| `detect_frozen_agents` | bool | `false` | Detect agents stuck in place and reassign them to a random waypoint. |
+| `detect_frozen_agents` | bool | `false` | Detect agents stuck in place (less than 0.25 m of movement in 2 s) and reassign them to a random waypoint. Each reassignment is logged as `Agent <id> is stuck and gets a new random waypoint`, so it can be counted per run. |
+| `seed` | int | `-1` | Seed of every random draw of the crowd: random force, spread of agent groups, random waypoints and frozen-agent recovery. `-1` leaves them unseeded. |
 
 ### Spawn agents in Gazebo Sim
 
@@ -286,7 +288,7 @@ ros2 launch pedsim_visualizer visualizer_launch.py
 #### Parameters
 
 - `frame_id` (string, default: `map`) — frame the markers are published in.
-- `walls_resolution` (double, default: `1.0`; the launch file passes `0.2`) — spacing of the points used to draw walls.
+- `walls_resolution` (double, default: `1.0`, and the launch file passes `0.2`) — spacing of the points used to draw walls.
 
 #### Published topics
 

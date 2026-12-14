@@ -9,7 +9,7 @@ Originally `spencer_tracking_rviz_plugin`, adapted to use `pedsim_msgs` and port
 
 ## Displays
 
-Only the tracked persons display is built and registered on this branch:
+Only the tracked persons display is built and registered in this version:
 
 - **Tracked persons** — [pedsim_msgs/TrackedPersons](../pedsim_msgs/msg/TrackedPersons.msg)
 
@@ -32,7 +32,7 @@ Because of this, the RViz configs `airport.rviz`, `airport_activities.rviz`, `so
 
 ## Installation
 
-Build it as part of the workspace; see the [root README](../README.md). The plugin is discovered automatically once you have sourced `install/setup.bash` and started `rviz2`.
+Build it as part of the workspace, as described in the [root README](../README.md). The plugin is discovered automatically once you have sourced `install/setup.bash` and started `rviz2`.
 
 ## Usage
 
