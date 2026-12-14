@@ -37,6 +37,7 @@ def generate_launch_description():
     run_pedsim_tf2 = LaunchConfiguration("run_pedsim_tf2")
     use_sim_time = LaunchConfiguration("use_sim_time")
     use_sim_time_param = ParameterValue(use_sim_time, value_type=bool)
+    seed_param = ParameterValue(LaunchConfiguration("seed"), value_type=int)
 
     return LaunchDescription(
         [
@@ -44,6 +45,12 @@ def generate_launch_description():
             SetEnvironmentVariable("RCUTILS_CONSOLE_STDOUT_LINE_BUFFERED", "1"),
             DeclareLaunchArgument(
                 "namespace", default_value="", description="Top-level namespace"
+            ),
+            DeclareLaunchArgument(
+                "seed",
+                default_value="-1",
+                description="Seed of every crowd random source (-1: unseeded). "
+                "benchmark.launch.py forwards its own seed here.",
             ),
             DeclareLaunchArgument(
                 "scene_file",
@@ -75,7 +82,11 @@ def generate_launch_description():
                 namespace=namespace,
                 parameters=[
                     config_file,
-                    {"scene_file": scene_file, "use_sim_time": use_sim_time_param},
+                    {
+                        "scene_file": scene_file,
+                        "use_sim_time": use_sim_time_param,
+                        "seed": seed_param,
+                    },
                 ],
             ),
             Node(

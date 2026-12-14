@@ -86,8 +86,13 @@ void AgentStateMachine::doStateTransition()
       {
         if (agent->checkIfFrozen())
         {
-          // RCLCPP_INFO_STREAM(rclcpp::get_logger(""), "###################");
-          // RCLCPP_INFO_STREAM(rclcpp::get_logger(""), "Agent [" << agent->getId() << "] is frozen");
+          // Logged so that the number of reassignments per run can be counted. Standing agents
+          // never move, so they always look stuck and are left out of the log.
+          if (!agent->getIsStatic())
+          {
+            RCLCPP_INFO_STREAM(rclcpp::get_logger("pedsim_simulator"),
+                               "Agent " << agent->getId() << " is stuck and gets a new random waypoint");
+          }
           activateState(StateFrozen);
           agent->setFrozenStatus("moving");
           return;

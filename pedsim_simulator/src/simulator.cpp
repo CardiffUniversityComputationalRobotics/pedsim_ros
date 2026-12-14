@@ -33,6 +33,8 @@
 #include "pedsim_simulator/scene.hpp"
 #include "pedsim_simulator/simulator.hpp"
 #include "pedsim_simulator/config.hpp"
+#include "pedsim_simulator/rng.hpp"
+#include <cstdlib>
 #include "pedsim_utils/geometry.hpp"
 
 using namespace pedsim;
@@ -68,6 +70,7 @@ void Simulator::initializeParams()
   this->declare_parameter("obstacle_offset_x", 0.0);
   this->declare_parameter("obstacle_offset_y", 0.0);
   this->declare_parameter("detect_frozen_agents", false);
+  this->declare_parameter("seed", -1);
 
   odom_frame_id = this->get_parameter("odom_frame_id").as_string();
   base_frame_id = this->get_parameter("base_frame_id").as_string();
@@ -109,6 +112,15 @@ void Simulator::initializeParams()
   CONFIG.queue_size = queue_size;
   CONFIG.forceSocial = forceSocial;
   CONFIG.setFrozenAgentDetection(detect_frozen_agents);
+
+  // Seed every random source of the crowd, -1 keeps the unseeded behaviour.
+  const int64_t seed = this->get_parameter("seed").as_int();
+  if (seed >= 0)
+  {
+    RNG().seed(static_cast<unsigned int>(seed));
+    srand(static_cast<unsigned int>(seed));
+    RCLCPP_INFO_STREAM(get_logger(), "Crowd random sources seeded with " << seed);
+  }
 }
 
 bool Simulator::initializeSimulation()
